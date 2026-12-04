@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kernel / Exam — Operating System Concepts</title>
+<meta name="description" content="Two self-marked exams on operating systems: CPU scheduling, and chapters 1–3 of Silberschatz, Galvin &amp; Gagne.">
+<meta name="theme-color" content="#151817">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23151817'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23f3eee2' text-anchor='middle'%3EK%3C/text%3E%3Ccircle cx='50' cy='16' r='5' fill='%23a8322a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<a class="skip-link" href="#main">Skip to the exam</a>
+
+<div class="app">
+
+  <aside class="rail">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">K</span>
+      <div class="brand-text">
+        <p class="brand-name">Kernel<span>/</span>Exam</p>
+        <p class="brand-sub">Operating System Concepts · 9e</p>
+      </div>
+    </div>
+
+    <div class="rail-log" id="rail-log" aria-hidden="true"></div>
+
+    <nav class="qgrid-wrap" id="qgrid-wrap" aria-label="Question navigator" hidden>
+      <p class="rail-label">Question index</p>
+      <div class="qgrid" id="qgrid"></div>
+      <ul class="legend">
+        <li><i class="dot dot-current"></i>Current</li>
+        <li><i class="dot dot-answered"></i>Answered</li>
+        <li><i class="dot dot-ok"></i>Correct</li>
+        <li><i class="dot dot-bad"></i>Missed</li>
+      </ul>
+    </nav>
+
+    <div class="rail-foot">
+      <button type="button" class="rail-btn" id="btn-restart" hidden>Start over</button>
+      <p class="rail-note">Progress is saved in this browser.</p>
+    </div>
+  </aside>
+
+  <main id="main">
+
+    <!-- ============ HOME ============ -->
+    <section class="screen" id="screen-home">
+      <div class="meta-row">
+        <span>Self-assessment</span>
+        <span>120 items · answer key included</span>
+      </div>
+
+      <h1 class="display">Two exams.<br><em>Zero partial credit.</em></h1>
+
+      <p class="lede">
+        Fill in the exact term. Tick every correct option — two or three per question.
+        Built from the textbook, marked like a real paper: no hints unless you ask for them.
+      </p>
+
+      <div class="settings" role="group" aria-label="Exam options">
+        <label class="switch">
+          <input type="checkbox" id="opt-study">
+          <span class="track" aria-hidden="true"></span>
+          <span>Instant feedback</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="opt-shuffle">
+          <span class="track" aria-hidden="true"></span>
+          <span>Shuffle questions</span>
+        </label>
+      </div>
+
+      <div class="sets" id="sets"></div>
+
+      <div class="how">
+        <div class="how-item">
+          <span class="how-num">01</span>
+          <p><strong>Fill the blank.</strong> One word or phrase per line. Case, punctuation and spacing are ignored when marking.</p>
+        </div>
+        <div class="how-item">
+          <span class="how-num">02</span>
+          <p><strong>Select all that apply.</strong> Two or three options are correct. All of them, or the mark is lost.</p>
+        </div>
+        <div class="how-item">
+          <span class="how-num">03</span>
+          <p><strong>Read the key.</strong> Every question carries a section reference and a one-line explanation.</p>
+        </div>
+      </div>
+
+      <p class="colophon">Source: Silberschatz, Galvin &amp; Gagne — <em>Operating System Concepts</em>, 9th edition.</p>
+    </section>
+
+    <!-- ============ QUIZ ============ -->
+    <section class="screen" id="screen-quiz" hidden>
+      <header class="quiz-head">
+        <div>
+          <p class="meta-row meta-tight">
+            <span id="quiz-set">Chapter</span>
+            <span id="quiz-mode">Mode</span>
+          </p>
+          <h1 class="quiz-title" id="quiz-title">Exam</h1>
+        </div>
+        <div class="quiz-stats">
+          <div class="stat">
+            <span class="stat-label">Time</span>
+            <span class="stat-value" id="stat-time">00:00</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label" id="stat-score-label">Score</span>
+            <span class="stat-value" id="stat-score">—</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+      <p class="progress-text" id="progress-text">Question 1 of 60</p>
+
+      <article class="qcard" id="qcard">
+        <p class="q-meta">
+          <span class="q-index" id="q-index">Q 01</span>
+          <span class="sep" aria-hidden="true">/</span>
+          <span id="q-type">Fill in the blank</span>
+          <span class="tag" id="q-tag">Ch. 1</span>
+        </p>
+
+        <h2 class="q-text" id="q-text"></h2>
+
+        <form class="answer" id="fill-form" autocomplete="off" novalidate>
+          <label class="sr-only" for="fill-input">Your answer</label>
+          <input class="fill-input" id="fill-input" type="text" autocomplete="off"
+                 autocapitalize="off" spellcheck="false" placeholder="Type the missing term">
+        </form>
+
+        <fieldset class="answer options" id="multi-form" hidden>
+          <legend class="sr-only">Select all correct options</legend>
+          <div id="multi-list"></div>
+        </fieldset>
+
+        <div class="feedback" id="feedback" role="status" aria-live="polite" hidden></div>
+      </article>
+
+      <nav class="quiz-nav" aria-label="Question navigation">
+        <button type="button" class="btn ghost" id="btn-prev">← Previous</button>
+        <div class="nav-mid">
+          <button type="button" class="btn ghost" id="btn-check" hidden>Check answer</button>
+          <button type="button" class="btn" id="btn-next">Next →</button>
+        </div>
+      </nav>
+
+      <p class="kbd-hint">Enter to <span id="hint-action">continue</span> · ← → to move between questions</p>
+    </section>
+
+    <!-- ============ RESULT ============ -->
+    <section class="screen" id="screen-result" hidden>
+      <div class="result-head">
+        <div>
+          <p class="meta-row meta-tight">
+            <span id="res-set">Exam</span>
+            <span id="res-mode">Mode</span>
+          </p>
+          <h1 class="display result-title">Marked.</h1>
+          <p class="lede" id="res-line"></p>
+        </div>
+        <div class="stamp" aria-hidden="true">
+          <span class="stamp-pct" id="res-pct">—</span>
+          <span class="stamp-label">Graded</span>
+        </div>
+      </div>
+
+      <div class="breakdown" id="res-breakdown"></div>
+
+      <div class="review-head">
+        <h2 class="section-title">Review</h2>
+        <div class="filters" id="res-filters" role="group" aria-label="Filter review">
+          <button type="button" class="chip-btn is-on" data-filter="all">All</button>
+          <button type="button" class="chip-btn" data-filter="wrong">Missed</button>
+        </div>
+      </div>
+
+      <div class="review" id="review"></div>
+
+      <nav class="result-nav" aria-label="Result actions">
+        <button type="button" class="btn" id="btn-again">Retake this exam</button>
+        <button type="button" class="btn ghost" id="btn-home">Choose another exam</button>
+      </nav>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript>
+  <p style="padding:24px;font-family:Georgia,serif">This exam needs JavaScript enabled to mark your answers.</p>
+</noscript>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
