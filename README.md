@@ -47,6 +47,18 @@ vercel --prod
 The project is plain static HTML/CSS/JS, so no framework preset or build command is needed.
 `vercel.json` adds clean URLs, a CSP and a few security headers.
 
+### Deploy from GitHub instead
+
+Import the repository at <https://vercel.com/new>, then:
+
+| Setting | Value |
+|---|---|
+| Framework preset | Other |
+| Build command | *(leave empty)* |
+| Output directory | *(leave empty — the repo root)* |
+
+Every push to `main` then redeploys automatically.
+
 ## Files
 
 ```
