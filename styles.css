@@ -8,11 +8,12 @@
   --paper-3: #e3dbc7;
   --ink: #191b1a;
   --ink-soft: #45463f;
-  --muted: #7c786c;
+  --muted: #67634f;
   --rule: #cec5b0;
   --rule-dark: #b9ae97;
   --red: #a8322a;
   --red-soft: #c26054;
+  --red-on-rail: #cd7267;
   --green: #20564a;
   --green-soft: #4f8f6f;
   --amber: #d9a441;
@@ -20,7 +21,7 @@
   --rail: #151817;
   --rail-2: #1b1f1c;
   --rail-ink: #e9e3d4;
-  --rail-muted: #79827a;
+  --rail-muted: #828b83;
   --rail-rule: #2c322d;
 
   --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
@@ -164,19 +165,19 @@ body::before {
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.brand-name span { color: var(--red-soft); padding: 0 1px; }
+.brand-name span { color: var(--red-on-rail); padding: 0 1px; }
 
 .brand-sub {
   margin: 3px 0 0;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 12px;
   letter-spacing: 0.07em;
   color: var(--rail-muted);
 }
 
 .rail-log {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.9;
   color: var(--rail-muted);
   border-top: 1px solid var(--rail-rule);
@@ -192,7 +193,7 @@ body::before {
 .rail-label {
   margin: 0 0 12px;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--rail-muted);
@@ -213,7 +214,7 @@ body::before {
   background: transparent;
   color: #a9b2aa;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   cursor: pointer;
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
   padding: 0;
@@ -237,7 +238,7 @@ body::before {
   grid-template-columns: 1fr 1fr;
   gap: 6px 10px;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--rail-muted);
@@ -258,7 +259,7 @@ body::before {
   background: transparent;
   color: var(--rail-ink);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   padding: 11px 12px;
@@ -270,10 +271,10 @@ body::before {
 .rail-note {
   margin: 12px 0 0;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.6;
   letter-spacing: 0.04em;
-  color: #5d665f;
+  color: #808a81;
 }
 
 /* ============================== SHEET ============================== */
@@ -325,7 +326,7 @@ body::before {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--rule);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
@@ -375,8 +376,9 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 11px;
+  padding: 3px 0;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -447,7 +449,7 @@ body::before {
 .set-eyebrow {
   margin: 0;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--red);
@@ -455,6 +457,7 @@ body::before {
 
 .set-title {
   margin: 0;
+  text-wrap: balance;
   font-family: var(--display);
   font-weight: 400;
   font-size: 33px;
@@ -478,7 +481,7 @@ body::before {
 }
 .set-meta li {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -489,7 +492,7 @@ body::before {
 .set-resume {
   margin: 0;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.05em;
   color: var(--green);
 }
@@ -544,7 +547,7 @@ body::before {
 }
 .btn.sm {
   padding: 10px 10px;
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   box-shadow: 2px 2px 0 rgba(25, 27, 26, 0.14);
 }
@@ -583,7 +586,7 @@ body::before {
 .stat-label {
   display: block;
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--muted);
@@ -612,7 +615,7 @@ body::before {
 .progress-text {
   margin: 10px 0 0;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -635,7 +638,7 @@ body::before {
   gap: 10px;
   margin: 0 0 18px;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
   color: var(--muted);
@@ -647,7 +650,7 @@ body::before {
   margin-left: auto;
   border: 1px solid var(--rule);
   padding: 3px 8px;
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   color: var(--ink-soft);
 }
@@ -785,7 +788,7 @@ body::before {
 .fb-head {
   margin: 0;
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -798,7 +801,7 @@ body::before {
 }
 .fb-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--muted);
@@ -827,9 +830,9 @@ body::before {
 .kbd-hint {
   margin: 16px 0 0;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.08em;
-  color: #9a9486;
+  color: #6f6a58;
   text-align: right;
 }
 
@@ -873,7 +876,7 @@ body::before {
 }
 .stamp-label {
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
 }
@@ -893,7 +896,7 @@ body::before {
 }
 .bd-label {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -943,7 +946,7 @@ body::before {
   background: transparent;
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   padding: 7px 11px;
@@ -973,7 +976,7 @@ body::before {
   flex: none;
   width: 26px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -981,7 +984,7 @@ body::before {
   flex: none;
   width: 62px;
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--green);
@@ -1022,7 +1025,7 @@ body::before {
 }
 .rev-ans dt {
   font-family: var(--mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--muted);
@@ -1102,7 +1105,7 @@ body::before {
 .how-item strong {
   display: block;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink);
@@ -1112,11 +1115,11 @@ body::before {
 .colophon {
   margin: 40px 0 0;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 0.06em;
-  color: #9a9486;
+  color: #6f6a58;
 }
-.colophon em { font-family: var(--serif); font-size: 10px; }
+.colophon em { font-family: var(--serif); font-size: 12px; }
 
 /* ============================== TOAST ============================== */
 
@@ -1204,7 +1207,7 @@ body::before {
 
   .rail-foot { margin: 0; padding: 0; flex: none; }
   .rail-note { display: none; }
-  .rail-btn { padding: 8px 10px; font-size: 8.5px; }
+  .rail-btn { padding: 8px 10px; font-size: 11px; }
 
   #main { padding: 0 20px 64px; }
   .screen { padding: 40px 4px 32px 34px; }
@@ -1222,7 +1225,7 @@ body::before {
 @media (max-width: 640px) {
   body { font-size: 16px; }
   .rail { gap: 12px; padding: 10px 14px; }
-  .brand-name { font-size: 10.5px; }
+  .brand-name { font-size: 11px; }
   .brand-text .brand-sub { display: none; }
 
   #main { padding: 0 14px 56px; }
@@ -1230,7 +1233,7 @@ body::before {
   .screen::before { left: 3px; }
   .screen::after { left: 8px; }
 
-  .meta-row { font-size: 8.5px; letter-spacing: 0.1em; flex-wrap: wrap; gap: 4px 14px; }
+  .meta-row { font-size: 11px; letter-spacing: 0.1em; flex-wrap: wrap; gap: 4px 14px; }
   .display { font-size: clamp(40px, 12vw, 56px); }
   .lede { font-size: 16px; }
 
@@ -1251,7 +1254,7 @@ body::before {
   .opt-text { font-size: 14.5px; }
 
   .quiz-nav { flex-wrap: wrap; }
-  .quiz-nav .btn { padding: 12px 13px; font-size: 10px; }
+  .quiz-nav .btn { padding: 12px 13px; font-size: 11px; }
   .nav-mid { margin-left: auto; }
 
   .result-head { flex-direction: column-reverse; align-items: flex-start; }
