@@ -1,29 +1,49 @@
-# Kernel / Exam
+# Kernel Exam
 
 A self-marking exam site for operating systems, built from Silberschatz, Galvin & Gagne's
 *Operating System Concepts* (9th edition).
 
-Two papers, 60 questions each:
+Three built-in papers, each laid out like a real exam, plus new papers generated from your
+own PDF of the book for any chapter (see below):
 
-| Paper | Scope | Fill-in | Multi-select |
+| Paper | Scope | Section A: fill-in | Section B: multiple choice |
 |---|---|---|---|
-| CPU Scheduling | Chapter 6 | 40 | 20 |
 | Foundations | Chapters 1–3 | 40 | 20 |
+| Threads | Chapter 4 | 40 | 20 |
+| CPU Scheduling | Chapter 6 | 40 | 20 |
 
-Every multi-select question has exactly two or three correct options. Fill-in answers are
-marked on normalized text, so case, punctuation, hyphens and spacing are ignored
-(`CPU I/O burst cycle` = `cpu io burst cycle`).
+Each paper has a one-hour limit and is marked automatically when time runs out. Every
+multiple-choice question has two or three correct options, and all of them must be ticked.
+Fill-in answers are marked on normalized text, so case, punctuation, hyphens and spacing
+are ignored (`CPU I/O burst cycle` = `cpu io burst cycle`). The answer shown in the key is
+always accepted, with or without its bracketed abbreviation.
 
 ## Features
 
-- Exam mode (grade at the end) and instant-feedback study mode
-- Optional question shuffle
-- Question index rail with answered / correct / missed states
-- Timer, running score in study mode, per-topic breakdown
-- Full review with the answer key and a section-reference note
-- Progress saved to `localStorage`; retake clears the attempt
+- **Ada, a 3D guide:** a full-length 3D character who walks onto the page along the bottom
+  edge of the window. On the tour she walks over to each part of the app, points at it and
+  explains it from a speech balloon beside her head. She talks (browser voice) with
+  lip-synced mouth shapes, waves, explains, thinks, shrugs, cheers and hops; her head
+  follows your mouse, a click makes her react and a sideways drag spins her round. She
+  answers questions about the app by text or microphone, keeps out of the way while you sit
+  a paper, and after every paper she walks back in to congratulate you and suggest what to
+  do next, based on your score, your strongest section and your previous attempt
+
+- **New papers from your PDF:** load the textbook once and Gemini writes a fresh
+  40 + 20 paper for a built-in paper's chapters, or for any chapters you pick, every time
+  you press Generate
+
+- Questions come in a new order every attempt, and multiple-choice options are shuffled.
+  When a bank holds more than 40 + 20 questions, each attempt draws the least-seen ones first.
+- One-hour countdown (pro rata for a single section), with a warning at five minutes
+- Exam mode (marked at the end) or instant-feedback mode
+- A Gantt-chart strip of every question: click any slice to go back to it
+- Results with a breakdown by section and chapter, and every answer visible in the review
+- Past attempts are saved in the browser and can be reopened in full
+- Retry only the questions you missed
+- Progress saved to `localStorage`, so an unfinished paper can be resumed
 - Keyboard: `Enter` to check/continue, `←` `→` to move
-- Responsive, print-friendly, no build step, no dependencies at runtime
+- Responsive, respects reduced motion, print-friendly, no build step
 
 ## Run locally
 
@@ -33,8 +53,68 @@ Any static file server works:
 npx serve .
 ```
 
-Then open the printed URL. Opening `index.html` directly with `file://` also works in most
-browsers, but a server is recommended so `localStorage` and fonts behave normally.
+Then open the printed URL (http://localhost:3000 for `serve`). A server is needed for
+reading the PDF; opening `index.html` directly with `file://` only runs the built-in papers.
+
+## Generate new papers from your PDF
+
+1. Open the site through a server (above) and expand **New questions from your textbook**.
+2. Choose your PDF of *Operating System Concepts*, 9th edition. It is read in the browser
+   with pdf.js (about 5–30 seconds for 944 pages) and never uploaded. Chapters are found
+   from the running page headers (`184 Chapter 4 Threads`), and the chapter text, without
+   exercises, is kept in the browser's IndexedDB.
+3. Paste a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). The
+   free tier is enough. The key is checked against the API, saved in this browser's
+   `localStorage`, and never sent anywhere except Google. The model defaults to
+   `gemini-flash-latest`; any model your key can use can be picked instead.
+4. Press **Generate a new paper** on a paper, or tick up to four chapters on
+   **Your own paper**.
+
+What happens on Generate:
+
+- The chapter text is split into two or more parts at section boundaries, and Gemini is
+  asked for its share of 40 fill-in and 20 multiple-choice questions per part (two parts
+  at a time). Each paper uses two to four requests.
+- Every question is checked before it is used: one blank per fill-in, an answer that
+  actually appears in the chapter text and is not given away in the sentence, 4–5 options
+  with exactly 2–3 correct, no "all of the above", and no near-copies of the built-in bank
+  or of your recent generated papers. Rejected questions are replaced with a follow-up request.
+- Rate limits are retried after the delay Gemini asks for. The daily free quota resets at
+  midnight Pacific time.
+- Generated papers are saved in IndexedDB (the latest 60, plus any in your history), so
+  they can be retaken and reopened from **Past attempts**.
+
+Notes:
+
+- Free-tier requests may be used by Google to improve its products.
+- Google recommends keeping API keys off public web pages. Here each person pastes their own
+  key into their own browser, and nothing is stored in the repository. To limit a leaked
+  key, add an HTTP-referrer restriction for your site's address to the key in Google AI Studio
+  or the Google Cloud console.
+- Generated questions come from a language model. They are checked automatically, not by a
+  person, so treat a surprising answer as a reason to look up the section cited in the note.
+
+## Ada, the guide
+
+- She is drawn on a transparent canvas the size of her body, moved along the bottom of the
+  window; the walk cycle runs at the speed the page moves her, so her feet don't slide.
+  Close her balloon and she walks off; Ask Ada brings her back. On phones she keeps to a
+  corner with her balloon beside her, and a tap anywhere else sends her off after a
+  compliment. With reduced motion turned on she appears in place instead of walking.
+- Her 3D model (`vendor/guide/ada.vrm`, 4.8 MB) and three.js load only when she is first
+  needed (or quietly during your first paper, so she can congratulate you at the end); the
+  home page uses two small still images (`img/`). Without WebGL she still talks, using the
+  still image.
+- Voice uses the browser's speech synthesis; the mouth follows the text and resyncs on the
+  word events the voice reports. The speaker button mutes her; the words always show.
+- Questions are matched against about 30 built-in answers. Anything else goes to Gemini
+  when a key is saved (one short request), otherwise she suggests what she can help with.
+  The microphone button uses the browser's speech recognition (Chrome and Edge).
+- Her compliments after a paper can be switched off with
+  `localStorage['kernel-exam/v2:guide']` `{"cheer": false}`.
+- Credits: model by pixiv Inc. (VRM Public License 1.0, credit not required; see
+  `vendor/guide/README.txt`), three.js and three-vrm (MIT), icons by Lucide (ISC,
+  `vendor/lucide/LICENSE`).
 
 ## Deploy to Vercel
 
@@ -45,7 +125,10 @@ vercel --prod
 ```
 
 The project is plain static HTML/CSS/JS, so no framework preset or build command is needed.
-`vercel.json` adds clean URLs, a CSP and a few security headers.
+`vercel.json` adds clean URLs, a CSP and a few security headers. The CSP allows the
+Gemini API (`connect-src https://generativelanguage.googleapis.com`), the pdf.js worker
+served from the site itself, `blob:` images for the 3D model's textures, and the
+microphone for the site itself (`Permissions-Policy: microphone=(self)`).
 
 ### Deploy from GitHub instead
 
@@ -62,11 +145,18 @@ Every push to `main` then redeploys automatically.
 ## Files
 
 ```
-index.html    three screens: home, quiz, result
-styles.css    exam-paper visual system
-app.js        quiz engine, grading, persistence, review
-data.js       the question bank (window.QUIZ_SETS)
-vercel.json   static hosting config + headers
+index.html      three screens: home, quiz, result
+styles.css      visual system (Gantt-chart theme)
+app.js          quiz engine, timer, grading, history, review, generate buttons
+generator.js    PDF reading, chapter detection, Gemini requests, question checks
+guide.js        Ada: walking on the page, tour, speech + lip sync, questions, compliments (ES module)
+guide-stage.js  Ada's 3D body: model loading, walk cycle, pointing, poses, gestures, expressions
+data.js         the built-in question bank (window.QUIZ_SETS)
+img/            still pictures of Ada for the hero and her button
+vendor/pdfjs/   pdf.js 6.5 (Apache-2.0), served locally so the CSP can stay 'self'
+vendor/guide/   three.js + three-vrm bundle (MIT) and ada.vrm (pixiv, VRM 1.0 licence)
+vendor/lucide/  licence for the inline icon sprite
+vercel.json     static hosting config + headers
 ```
 
 ## Editing questions
@@ -91,11 +181,13 @@ vercel.json   static hosting config + headers
 
 - `a` holds every accepted answer; matching is normalized and space-insensitive.
 - `d` is optional and only controls how the answer is printed in the key.
-- `correct` must contain two or three option letters.
+- `correct` must contain two or three option letters. Option order is shuffled at run time,
+  so notes should not refer to options by letter.
 - Chapter tags in the review are derived from the paper id and question index in `app.js`
   (`tagFor`); adjust that function if you add a new paper with different chapter boundaries.
 
 ## Source
 
 Silberschatz, Galvin & Gagne — *Operating System Concepts*, 9th edition.
-Question wording follows the textbook; the notes cite the relevant section.
+Built-in questions follow the textbook; the notes cite the relevant section. The book itself
+is not part of this repository: generated papers are made from each user's own copy.
