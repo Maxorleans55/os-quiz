@@ -12,6 +12,13 @@ own PDF of the book for any chapter (see below):
 | Threads | Chapter 4 | 40 | 20 |
 | CPU Scheduling | Chapter 6 | 40 | 20 |
 
+These three papers are the exam scope TA Alex gave in class: chapters 1–4 and 6. Students can
+change their own scope with **Change scope** above the papers (to practise chapter 5, say); the
+app then cautions them, on the page and in the dialog, that anything outside TA Alex's scope
+may not come up in the exam. A chapter added to the scope gets its own card, and Gemini writes
+its papers from the PDF, because there is no built-in bank for it. **Use TA Alex's scope**
+puts it back.
+
 Each paper has a one-hour limit and is marked automatically when time runs out. Every
 multiple-choice question has two or three correct options, and all of them must be ticked.
 Fill-in answers are marked on normalized text, so case, punctuation, hyphens and spacing
@@ -33,7 +40,9 @@ always accepted, with or without its bracketed abbreviation.
 - **Install it as an app:** on Android, iPhone, iPad and computers Kernel Exam installs to
   the home screen and opens offline (the built-in papers work without a connection). The app
   invites people to install it the way their browser allows, and there are also real
-  Android and iOS apps built from the same files (see below)
+  Android and iOS apps built from the same files (see below). The installed app opens with
+  a short launch screen: the logo's bars are drawn like a scheduler's Gantt chart under the
+  name Kernel Exam, then the screen lifts as the home page's own chart draws itself
 
 - **New papers from your PDF:** load the textbook once and Gemini writes a fresh
   40 + 20 paper for a built-in paper's chapters, or for any chapters you pick, every time
@@ -140,12 +149,24 @@ Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install
 - **iPhone and iPad:** the same banner and button show the steps: Share, then
   **Add to Home Screen**.
 - **Other Android browsers:** the menu steps, plus a link to the Android app (APK).
-- The banner never appears once the app is installed, inside the Android or iOS app, or
-  during a paper; **Not now** hides it for two weeks (the top-bar button stays). Ada also
+- The banner never appears inside the installed app, inside the Android or iOS app, or
+  during a paper; **Not now** hides it for two weeks (the top-bar button stays). If the app
+  is uninstalled, the offer comes back: the browser's own install prompt (or, on Chrome for
+  Android, `getInstalledRelatedApps`) outranks the note that it was installed. Ada also
   answers "how do I install the app?" and offers it once after your first paper.
+- **Launch screen** (`launch.js`, LAUNCH SCREEN in `styles.css`): only when the app opens
+  installed (home screen, desktop app, or the Android and iOS builds). It plays at least one
+  full run (about 1.5 s), finishes the run it is on once the page is ready, and never stays
+  longer than 10 s; with reduced motion it is a still logo. Add `?launch` to the address to
+  see it in a normal tab. The Android and iOS splash images are its first frame, so the
+  native splash hands over to it without a jump.
 - The service worker keeps the app working offline: pages, scripts and data come from the
-  network first and from the cache when offline; pictures, the 3D model, Ada's motions and
-  pdf.js are cached on first use. Generating new papers still needs a connection.
+  network first and from the cache when offline; pictures, fonts, the 3D model, Ada's motions
+  and pdf.js are cached on first use. Generating new papers still needs a connection.
+- The two typefaces (Bricolage Grotesque, Atkinson Hyperlegible Next; SIL Open Font
+  License) are served with the app from `vendor/fonts/`, so the type looks the same offline
+  and in the Android and iOS apps, and the app name on the launch screen appears in its own
+  typeface from the first frame.
 
 ## Android and iOS apps
 
@@ -207,9 +228,10 @@ Every push to `main` then redeploys automatically.
 ## Files
 
 ```
-index.html      three screens: home, quiz, result
-styles.css      visual system (Gantt-chart theme)
-app.js          quiz engine, timer, grading, history, review, generate buttons
+index.html      three screens: home, quiz, result (and the launch screen's markup)
+launch.js       the launch screen of the installed app (loaded first, in <head>)
+styles.css      visual system (Gantt-chart theme), fonts, launch screen
+app.js          quiz engine, timer, grading, history, review, generate buttons, chapter scope
 generator.js    PDF reading, chapter detection, Gemini requests, question checks
 guide.js        Ada: walking on the page, tour, speech + lip sync, questions, compliments (ES module)
 guide-stage.js  Ada's 3D body: model, motion-captured clips, pointing, poses, gestures, expressions
@@ -222,6 +244,7 @@ vendor/pdfjs/   pdf.js 6.5 (Apache-2.0), served locally so the CSP can stay 'sel
 vendor/guide/   three.js + three-vrm bundle (MIT), ada.vrm (pixiv, VRM 1.0 licence) and
                 motions.json (Quaternius, CC0)
 vendor/lucide/  licence for the inline icon sprite
+vendor/fonts/   Bricolage Grotesque and Atkinson Hyperlegible Next (SIL OFL 1.1), Latin subsets
 vercel.json     static hosting config + headers (.vercelignore keeps native/ out)
 native/         the Android and iOS apps (Capacitor): config, build scripts, icon sources
 .github/        GitHub Actions: builds the Android APK and checks the iOS build

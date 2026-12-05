@@ -9,14 +9,18 @@
      other Android browsers: the menu steps, or the Android app
    - a banner at the top of the papers page and an Install app
      button in the top bar; Ada can open it too
-   - never shown once installed, inside the Android/iOS app, or
+   - never shown inside the installed app, the Android/iOS app, or
      during a paper; "Not now" hides the banner for two weeks
+   - offered again after the app is uninstalled: the browser's own
+     prompt (or, on Chrome for Android, getInstalledRelatedApps)
+     outranks our note that it was installed
    ============================================================ */
 (function () {
   'use strict';
 
   const KEY = 'kernel-exam/v2:install';
   const APK_URL = 'https://github.com/Maxorleans55/os-quiz/releases/download/android/kernel-exam.apk';
+  const HOME = 'https://os-quiz-sage.vercel.app';   // the address in the manifest's related_applications
   const SNOOZE_DAYS = 14;
 
   const cap = window.Capacitor;
@@ -36,9 +40,9 @@
 
   // how this browser installs, or null when it can't (or already has)
   function mode() {
-    if (native || standalone() || load().installed) return null;
-    if (deferred) return 'prompt';
-    if (inAppBrowser) return null;
+    if (native || standalone()) return null;
+    if (deferred) return 'prompt';            // the browser itself says it isn't installed
+    if (load().installed || inAppBrowser) return null;
     if (ios) return 'ios';
     if (android) return 'android';
     return null;
@@ -151,6 +155,7 @@
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();            // we show our own banner and button instead of the browser's mini bar
     deferred = e;
+    if (load().installed) save({ installed: false });   // it was uninstalled since
     refresh();
   });
   window.addEventListener('appinstalled', () => {
@@ -163,6 +168,14 @@
 
   // other browsers know straight away; Chromium tells us with beforeinstallprompt
   refresh();
+
+  // Chrome for Android can also say whether the app is still on the phone, so someone who
+  // uninstalled it sees the offer again even before the browser's prompt is ready
+  if (load().installed && !native && !standalone() && location.origin === HOME && navigator.getInstalledRelatedApps) {
+    navigator.getInstalledRelatedApps().then((apps) => {
+      if (!(apps || []).some((a) => a.platform === 'webapp')) { save({ installed: false }); refresh(); }
+    }).catch(() => { /* not supported here */ });
+  }
 
   window.KernelInstall = { available: () => !!mode(), mode, open, apk: APK_URL };
 })();

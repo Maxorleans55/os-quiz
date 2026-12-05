@@ -1,12 +1,15 @@
 /* Kernel Exam service worker: once visited, the app opens without a connection.
    - pages, scripts, styles and data: from the network first, so updates arrive at once;
      the saved copy is used when offline or when the network takes too long
-   - pictures, icons, the 3D model, Ada's motions and pdf.js: saved on first use, served
-     from the cache and refreshed in the background
-   - anything from other sites (fonts, Gemini) is left to the browser as usual */
-const CACHE = 'kernel-exam-v3';
-const SHELL = ['./', 'styles.css', 'app.js', 'data.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js',
-  'manifest.webmanifest', 'img/icons/icon-192.png', 'img/icons/apple-touch-icon.png', 'img/ada-avatar.webp', 'img/ada-hero.webp'];
+   - pictures, icons, fonts, the 3D model, Ada's motions and pdf.js: saved on first use,
+     served from the cache and refreshed in the background
+   - anything from other sites (Gemini) is left to the browser as usual */
+const CACHE = 'kernel-exam-v4';
+const SHELL = ['./', 'launch.js', 'styles.css', 'app.js', 'data.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js',
+  'manifest.webmanifest', 'img/icons/icon-192.png', 'img/icons/apple-touch-icon.png', 'img/ada-avatar.webp', 'img/ada-hero.webp',
+  'vendor/fonts/bricolage-grotesque-latin-opsz-normal.woff2', 'vendor/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2',
+  'vendor/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2', 'vendor/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2',
+  'vendor/fonts/atkinson-hyperlegible-next-latin-400-italic.woff2'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -27,8 +27,10 @@ copyWeb();
 if (!existsSync(platform)) {
   run(platform === 'ios' ? 'npx cap add ios --packagemanager SPM' : 'npx cap add android');
 }
-// app icons and splash screens from assets/ (Kernel Exam's three bars)
-run(`npx capacitor-assets generate --${platform} --iconBackgroundColor "#141B34" --iconBackgroundColorDark "#141B34" --splashBackgroundColor "#E8ECF3" --splashBackgroundColorDark "#141B34"`);
+// app icons and splash screens from assets/ (Kernel Exam's three bars). The splash is the launch
+// screen's first frame, light in dark mode too because the app itself is light, so the native
+// splash hands over to the animated launch screen without a jump.
+run(`npx capacitor-assets generate --${platform} --iconBackgroundColor "#141B34" --iconBackgroundColorDark "#141B34" --splashBackgroundColor "#E8ECF3" --splashBackgroundColorDark "#E8ECF3"`);
 run(`npx cap sync ${platform}`);
 
 if (action === 'open') {
