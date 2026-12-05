@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const site = join(here, '..', '..');
 const www = join(here, '..', 'www');
-const FILES = ['index.html', 'styles.css', 'app.js', 'data.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js', 'manifest.webmanifest'];
+const FILES = ['index.html', 'launch.js', 'styles.css', 'app.js', 'data.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js', 'manifest.webmanifest'];
 const FOLDERS = ['img', 'vendor'];
 
 export function copyWeb() {

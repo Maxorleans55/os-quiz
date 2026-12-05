@@ -15,6 +15,15 @@
   var HISTORY_MAX = 40;
   var FORMAT = { fill: 40, multi: 20, minutes: 60 };   // one paper: 40 + 20 in an hour
 
+  // The exam scope TA Alex gave in class; the built-in papers cover exactly these chapters.
+  // Students can change their own scope (prefs.scope), with a caution that this is the class's.
+  var CLASS_SCOPE = [1, 2, 3, 4, 6];
+  // Operating System Concepts, 9th edition, for choosing a scope before a PDF is loaded
+  var BOOK = ['Introduction', 'Operating-System Structures', 'Processes', 'Threads', 'Process Synchronization',
+    'CPU Scheduling', 'Deadlocks', 'Main Memory', 'Virtual Memory', 'Mass-Storage Structure',
+    'File-System Interface', 'File-System Implementation', 'I/O Systems', 'Protection', 'Security',
+    'Virtual Machines', 'Distributed Systems', 'The Linux System', 'Windows 7', 'Influential Operating Systems'];
+
   var $ = function (id) { return document.getElementById(id); };
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -344,8 +353,9 @@
     var g = $('hero-gantt'), axis = $('hero-axis');
     g.innerHTML = '';
     axis.innerHTML = '';
+    var items = papersInScope();
     var maxCh = 0;
-    SETS.forEach(function (s) { maxCh = Math.max(maxCh, chapterRange(s)[1]); });
+    items.forEach(function (it) { maxCh = Math.max(maxCh, it.to); });
 
     var cursor = 1, step = 0;
     function addIdle(from, to) {
@@ -360,21 +370,22 @@
       g.appendChild(idle);
     }
 
-    SETS.forEach(function (set, i) {
-      var r = chapterRange(set);
-      if (r[0] > cursor) addIdle(cursor, r[0] - 1);
-      var b = el('button', 'burst');
+    items.forEach(function (it) {
+      if (it.from > cursor) addIdle(cursor, it.from - 1);
+      var b = el('button', it.set ? 'burst' : 'burst is-gen');
+      var title = it.set ? it.set.title : chapterTitle(it.chapter);
+      var label = it.set ? it.set.eyebrow : 'Chapter ' + it.chapter;
       b.type = 'button';
-      b.style.gridColumn = 'span ' + (r[1] - r[0] + 1);
+      b.style.gridColumn = 'span ' + (it.to - it.from + 1);
       b.style.setProperty('--i', step++);
-      b.setAttribute('data-hue', i % 3);
-      b.setAttribute('data-goto', set.id);
-      b.appendChild(el('span', 'burst-title', set.title));
-      b.appendChild(el('span', 'burst-sub', set.eyebrow));
-      b.appendChild(el('span', 'burst-short', set.eyebrow.replace(/^Chapters?\s*/i, '')));
-      b.setAttribute('aria-label', set.title + ', ' + set.eyebrow + '. Go to paper');
+      if (it.set) b.setAttribute('data-hue', SETS.indexOf(it.set) % 3);
+      b.setAttribute('data-goto', it.set ? it.set.id : 'ch-' + it.chapter);
+      b.appendChild(el('span', 'burst-title', title));
+      b.appendChild(el('span', 'burst-sub', label));
+      b.appendChild(el('span', 'burst-short', label.replace(/^Chapters?\s*/i, '')));
+      b.setAttribute('aria-label', title + ', ' + label + (it.set ? '' : ', outside TA Alex\'s scope') + '. Go to paper');
       g.appendChild(b);
-      cursor = r[1] + 1;
+      cursor = it.to + 1;
     });
 
     g.style.gridTemplateColumns = 'repeat(' + maxCh + ', minmax(0, 1fr))';
@@ -395,10 +406,178 @@
   function renderHome() {
     var wrap = $('sets');
     wrap.innerHTML = '';
-    SETS.forEach(function (set, i) { wrap.appendChild(paperCard(set, i)); });
+    renderScope();
+    papersInScope().forEach(function (it) {
+      wrap.appendChild(it.set ? paperCard(it.set, SETS.indexOf(it.set)) : chapterCard(it.chapter));
+    });
     wrap.appendChild(customCard(SETS.length));
     renderGenPanel();
     renderHistory();
+  }
+
+  /* ------------------------------------------------------------
+     Chapter scope: TA Alex's by default, the student's own if they change it
+     ------------------------------------------------------------ */
+
+  function scope() {
+    var s = prefs().scope;
+    var own = Array.isArray(s) ? s.filter(function (n) { return n >= 1 && n <= BOOK.length; }) : [];
+    return (own.length ? own : CLASS_SCOPE).slice().sort(function (a, b) { return a - b; });
+  }
+
+  function sameChapters(a, b) {
+    return a.length === b.length && a.every(function (n, i) { return n === b[i]; });
+  }
+
+  function isClassScope() { return sameChapters(scope(), CLASS_SCOPE); }
+
+  // [1, 2, 3, 4, 6] → "chapters 1–4 and 6"
+  function chaptersText(chs) {
+    var parts = [], i = 0;
+    while (i < chs.length) {
+      var j = i;
+      while (j + 1 < chs.length && chs[j + 1] === chs[j] + 1) j++;
+      if (j - i >= 2) parts.push(chs[i] + '–' + chs[j]);
+      else for (var k = i; k <= j; k++) parts.push(String(chs[k]));
+      i = j + 1;
+    }
+    return (chs.length === 1 ? 'chapter ' : 'chapters ') + listJoin(parts);
+  }
+
+  // The home page for a scope: the built-in papers that touch it, plus a chapter paper (written
+  // by Gemini from the PDF) for each chapter in it that no built-in paper covers. In chapter order.
+  function papersInScope() {
+    var sc = scope(), items = [];
+    SETS.forEach(function (set) {
+      var r = chapterRange(set);
+      if (sc.some(function (n) { return n >= r[0] && n <= r[1]; })) items.push({ set: set, from: r[0], to: r[1] });
+    });
+    sc.forEach(function (n) {
+      var covered = SETS.some(function (set) { var r = chapterRange(set); return n >= r[0] && n <= r[1]; });
+      if (!covered) items.push({ chapter: n, from: n, to: n });
+    });
+    return items.sort(function (a, b) { return a.from - b.from; });
+  }
+
+  // A chapter added to the scope. There is no built-in bank for it, so its papers come from the PDF.
+  function chapterCard(n) {
+    var id = 'ch-' + n;
+    var card = el('article', 'paper paper-chapter');
+    card.id = 'paper-' + id;
+    card.setAttribute('data-set', id);
+
+    var head = el('div', 'paper-head');
+    head.appendChild(artFor('custom'));
+    head.appendChild(el('p', 'paper-ch', 'Chapter ' + n));
+    head.appendChild(el('h3', 'paper-title', chapterTitle(n)));
+    card.appendChild(head);
+
+    var body = el('div', 'paper-body');
+    var note = el('p', 'paper-scope-note');
+    note.appendChild(iconEl('triangle-alert'));
+    note.appendChild(el('span', null, 'Outside the scope TA Alex gave in class. You added it to practise.'));
+    body.appendChild(note);
+    var gens = gensFor(id);
+    body.appendChild(el('p', 'paper-blurb',
+      'There are no built-in questions for this chapter, so Gemini writes each paper from your PDF: ' +
+      '40 fill-in and 20 multiple choice, in an hour.' +
+      (gens.length ? ' You have ' + plural(gens.length, 'paper', 'papers') + ' for it so far.' : '')));
+    lastLine(body, id);
+    card.appendChild(body);
+
+    var actions = el('div', 'paper-actions');
+    var fam = latestRun(id);
+    if (fam) actions.appendChild(resumeButton(fam));
+    var ready = genReady() && bookHas([n]);
+    actions.appendChild(button((fam ? 'btn ghost' : 'btn') + ' gen-btn',
+      ready ? 'Generate a paper' : 'Generate from your PDF', 'data-generate', null, 'sparkles'));
+    if (gens.length) {
+      var row = el('div', 'paper-actions-row');
+      row.appendChild(button('btn quiet sm', 'Retake the last generated paper', 'data-start-set', gens[0].id, 'repeat'));
+      actions.appendChild(row);
+    }
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderScope() {
+    var bar = $('scope-bar');
+    if (!bar) return;
+    var own = !isClassScope();
+    bar.className = 'scope-bar' + (own ? ' is-own' : '');
+    bar.innerHTML = '';
+    bar.appendChild(iconEl(own ? 'triangle-alert' : 'graduation-cap'));
+    var p = el('p', 'scope-text');
+    if (own) {
+      p.appendChild(el('strong', null, 'Your scope: ' + chaptersText(scope()) + '.'));
+      p.appendChild(document.createTextNode(' TA Alex gave ' + chaptersText(CLASS_SCOPE) + ' as the exam scope in class.'));
+    } else {
+      p.appendChild(el('strong', null, 'Exam scope: ' + chaptersText(CLASS_SCOPE) + '.'));
+      p.appendChild(document.createTextNode(' This is the scope TA Alex gave in class.'));
+    }
+    bar.appendChild(p);
+    var acts = el('div', 'scope-actions');
+    acts.appendChild(button('btn quiet sm', own ? 'Change' : 'Change scope', 'data-scope', 'change', 'settings-2'));
+    if (own) acts.appendChild(button('btn quiet sm', 'Use TA Alex\'s scope', 'data-scope', 'reset', 'rotate-ccw'));
+    bar.appendChild(acts);
+  }
+
+  function pickedScope() {
+    var picked = [];
+    Array.prototype.forEach.call($('scope-picker').querySelectorAll('input[data-scope-ch]'), function (x) {
+      if (x.checked) picked.push(+x.value);
+    });
+    return picked.sort(function (a, b) { return a - b; });
+  }
+
+  // How the ticked chapters differ from TA Alex's scope, said plainly.
+  function scopeDiff() {
+    var picked = pickedScope();
+    var added = picked.filter(function (n) { return CLASS_SCOPE.indexOf(n) < 0; });
+    var dropped = CLASS_SCOPE.filter(function (n) { return picked.indexOf(n) < 0; });
+    var line = $('scope-diff');
+    $('scope-save').disabled = !picked.length;
+    line.classList.toggle('is-off', !!(added.length || dropped.length));
+    if (!picked.length) { line.textContent = 'Tick at least one chapter.'; return; }
+    if (!added.length && !dropped.length) { line.textContent = 'This is TA Alex\'s scope.'; return; }
+    var bits = [];
+    if (added.length) bits.push('adds ' + chaptersText(added) + ', which TA Alex didn\'t include');
+    if (dropped.length) bits.push('leaves out ' + chaptersText(dropped) + ', which TA Alex said the exam covers');
+    line.textContent = 'This ' + bits.join(', and ') + '.';
+  }
+
+  function openScope() {
+    var d = $('scope-dialog');
+    $('scope-caution-text').textContent = 'TA Alex said in class that the exam covers ' + chaptersText(CLASS_SCOPE) +
+      ', so that is the scope here. You can change it to practise other chapters, but questions from outside ' +
+      'TA Alex\'s scope may not come up in the exam.';
+    var box = $('scope-picker');
+    box.querySelectorAll('.chip').forEach(function (c) { c.remove(); });
+    var sc = scope();
+    BOOK.forEach(function (_, i) {
+      var n = i + 1;
+      var lab = el('label', 'chip');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = String(n);
+      cb.setAttribute('data-scope-ch', String(n));
+      cb.checked = sc.indexOf(n) >= 0;
+      lab.appendChild(cb);
+      lab.appendChild(el('span', CLASS_SCOPE.indexOf(n) >= 0 ? 'is-class' : null, n + '. ' + chapterTitle(n)));
+      box.appendChild(lab);
+    });
+    scopeDiff();
+    if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+  }
+
+  function setScope(chs) {
+    var own = chs && chs.length && !sameChapters(chs, CLASS_SCOPE);
+    savePrefs({ scope: own ? chs : null });
+    renderHeroGantt();
+    renderHome();
+    toast(own
+      ? 'Scope saved: ' + chaptersText(chs) + '. TA Alex\'s exam scope is still ' + chaptersText(CLASS_SCOPE) + '.'
+      : 'Back to TA Alex\'s scope: ' + chaptersText(CLASS_SCOPE) + '.');
   }
 
   function button(cls, text, attr, value, icon) {
@@ -646,7 +825,7 @@
 
   function chapterTitle(n) {
     var c = GENSTATE.book && GENSTATE.book.chapters.filter(function (x) { return x.n === n; })[0];
-    return c ? c.title : 'Chapter ' + n;
+    return c ? c.title : (BOOK[n - 1] || 'Chapter ' + n);
   }
 
   function listJoin(items) {
@@ -679,6 +858,12 @@
           : 'Chapters ' + (contiguous ? chs[0] + '–' + chs[chs.length - 1] : listJoin(chs.map(String))),
         blurb: 'Your own paper.'
       };
+    }
+    var only = /^ch-(\d+)$/.exec(base);          // a chapter added to the scope
+    if (only) {
+      var n = +only[1];
+      return { base: base, chapters: [n], title: chapterTitle(n), eyebrow: 'Chapter ' + n,
+        blurb: 'Written by Gemini from chapter ' + n + ' of your PDF.' };
     }
     var set = findSet(base);
     if (!set) return null;
@@ -1625,6 +1810,27 @@
     start(target, mode);
   });
 
+  $('scope-bar').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-scope]') : null;
+    if (!b) return;
+    if (b.getAttribute('data-scope') === 'reset') setScope(null);
+    else openScope();
+  });
+  $('scope-picker').addEventListener('change', scopeDiff);
+  $('scope-cancel').addEventListener('click', function () { $('scope-dialog').close(); });
+  $('scope-reset').addEventListener('click', function () {
+    Array.prototype.forEach.call($('scope-picker').querySelectorAll('input[data-scope-ch]'), function (x) {
+      x.checked = CLASS_SCOPE.indexOf(+x.value) >= 0;
+    });
+    scopeDiff();
+  });
+  $('scope-save').addEventListener('click', function () {
+    var picked = pickedScope();
+    if (!picked.length) return;
+    $('scope-dialog').close();
+    setScope(picked);
+  });
+
   $('sets').addEventListener('change', function (e) {
     var cb = e.target;
     if (!cb || !cb.hasAttribute || !cb.hasAttribute('data-ch')) return;
@@ -1810,7 +2016,8 @@
 
   window.KernelApp = { toast,
     goHome: function () { if (current === 'quiz') leave(); else showHome(); },
-    screen: function () { return current; }
+    screen: function () { return current; },
+    scope: function () { if (current === 'home') openScope(); }
   };
 
   applyPrefs();
@@ -1829,9 +2036,13 @@
     }).catch(function () { renderGenPanel(); });
   }
   document.body.setAttribute('data-screen', 'home');
-  requestAnimationFrame(function () {
-    document.body.classList.add('is-ready');
-    // the chart draws itself once per visit, not every time home is shown again
-    setTimeout(function () { document.body.classList.add('gantt-played'); }, 2200);
+  // in the installed app the launch screen plays first: the chart draws itself as it lifts
+  var launch = window.KernelLaunch;
+  (launch && launch.active ? launch.lifting : Promise.resolve()).then(function () {
+    requestAnimationFrame(function () {
+      document.body.classList.add('is-ready');
+      // the chart draws itself once per visit, not every time home is shown again
+      setTimeout(function () { document.body.classList.add('gantt-played'); }, 2200);
+    });
   });
 })();

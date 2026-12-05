@@ -67,6 +67,11 @@ const KB = [
     a: "Open New questions from your textbook and choose your PDF of Operating System Concepts. I read it right in your browser, it's never uploaded, and I find every chapter by myself.", g: 'pointUp', show: '#step-book' },
   { keys: ['privacy', 'private', 'uploaded', 'my data', 'stored', 'data', 'safe'],
     a: "Everything stays in this browser: your PDF's chapter text, your key, your papers and your history. Only the chapter text you generate from is sent to Gemini.", g: 'nod' },
+  { keys: ['scope', 'exam scope', 'change scope', 'ta alex', 'alex', 'which chapters', 'what chapters', 'chapters for the exam',
+      'on the exam', 'in the exam', 'examinable', 'syllabus', 'exam cover', 'covered in class', 'add chapter', 'remove chapter'],
+    a: "TA Alex said in class that the exam covers chapters 1 to 4 and 6, so that's the scope here. You can change it with Change scope above the papers, for example to practise chapter 5, but anything outside TA Alex's scope may not come up in the exam.",
+    g: 'explain', show: '#scope-bar',
+    action: { label: 'Change scope', icon: 'settings-2', run: () => { if (window.KernelApp && window.KernelApp.scope) window.KernelApp.scope(); } } },
   { keys: ['chapter', 'any chapter', 'other chapter', 'custom', 'your own paper', 'deadlock', 'memory', 'pick chapters'],
     a: 'Use the Your own paper card: tick up to four chapters from your PDF and press Generate. You get a full 40 plus 20 paper on just those chapters.', g: 'pointDown', show: '#paper-custom' },
   { keys: ['history', 'past attempts', 'previous', 'old papers', 'review', 'revisit', 'go back', 'solved'],
@@ -133,6 +138,7 @@ const APP_FACTS = [
   'Facts about the app:',
   '- Each paper: Section A has 40 fill-in-the-blank questions, Section B has 20 multiple-choice questions with 2 or 3 correct options (all must be ticked). One hour for a full paper; auto-marked at zero. Instant feedback mode checks each answer as you go.',
   '- Built-in papers: Foundations (chapters 1-3), Threads (chapter 4), CPU Scheduling (chapter 6). The Your own paper card lets you tick up to four chapters.',
+  "- Exam scope: TA Alex said in class that the exam covers chapters 1-4 and 6, which is the default scope (the built-in papers). Students can change their scope with Change scope above the papers; a chapter they add gets its own card whose papers Gemini writes from the PDF. Whenever scope comes up, add the caution that chapters outside TA Alex's scope may not be examined.",
   '- New papers: the user loads their own PDF of the textbook (read in the browser, never uploaded) and pastes a free Gemini API key from Google AI Studio (https://aistudio.google.com/apikey). Press Generate a new paper; Gemini writes the questions in 1 to 3 minutes; every question is checked automatically.',
   '- The key, PDF text, papers and history stay in the browser. Each paper uses 2 to 4 Gemini requests; the free daily quota resets at midnight Pacific time.',
   '- Marking ignores case, punctuation, hyphens and spaces in fill-in answers. Results show every answer, a breakdown by section and chapter, Retry the ones I missed, and Take the paper again. Past attempts can be reopened. Save and leave pauses a paper.',
@@ -145,6 +151,7 @@ const APP_FACTS = [
 const TOUR = [
   { text: "Hi, I'm Ada! I'll show you around Kernel Exam. It takes about a minute, and you can stop whenever you like.", g: 'wave', mood: { happy: 0.9 } },
   { target: '#hero-gantt', text: "These bars are the papers, laid out across the book's chapters like a CPU schedule. Tap one to jump straight to it." },
+  { target: '#scope-bar', text: "This is the exam scope: TA Alex said in class that the exam covers chapters 1 to 4 and 6. You can change it to practise other chapters, but anything outside TA Alex's scope may not come up in the exam.", g: 'explain' },
   { target: '#sets .paper', text: 'Each paper is a real exam: 40 fill-in questions, then 20 multiple-choice questions with two or three right answers, and one hour on the clock.', g: 'explain' },
   { target: '#gen', text: "Want a brand-new paper every time? This panel sets that up. You need two things: your PDF of the textbook and a free Gemini key.", open: '#gen' },
   { target: '#step-book', text: "First, choose your PDF here. I read it right in your browser, so the book never leaves your computer.", open: '#gen' },
@@ -1125,13 +1132,15 @@ function wire() {
 
 function greet() {
   if (prefs().seen || screen() !== 'home') return;
-  setTimeout(() => {
+  // in the installed app, say hello once the launch screen has lifted and the chart has drawn
+  const launch = window.KernelLaunch;
+  (launch && launch.active ? launch.lifting : Promise.resolve()).then(() => setTimeout(() => {
     if (prefs().seen || screen() !== 'home') return;
     showHello("Hi, I'm Ada! New here? I can show you around in a minute.", [
       { label: 'Start the tour', icon: 'map', run: () => { hideHello(); startTour(); } },
       { label: 'Not now', quiet: true, run: () => { hideHello(); setPref('seen', true); } }
     ]);
-  }, 1400);
+  }, 1400));
 }
 
 build();
