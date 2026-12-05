@@ -3,127 +3,252 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kernel / Exam — Operating System Concepts</title>
-<meta name="description" content="Two self-marked exams on operating systems: CPU scheduling, and chapters 1–3 of Silberschatz, Galvin &amp; Gagne.">
-<meta name="theme-color" content="#151817">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23151817'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' fill='%23f3eee2' text-anchor='middle'%3EK%3C/text%3E%3Ccircle cx='50' cy='16' r='5' fill='%23a8322a'/%3E%3C/svg%3E">
+<title>Kernel Exam — Operating System Concepts</title>
+<meta name="description" content="Self-marked operating systems exams from Silberschatz, Galvin &amp; Gagne: chapters 1–3, threads and CPU scheduling. 40 fill-in and 20 multiple-choice questions in one hour.">
+<meta name="theme-color" content="#E8ECF3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141B34'/%3E%3Crect x='10' y='26' width='20' height='12' rx='3' fill='%233346D3'/%3E%3Crect x='32' y='26' width='10' height='12' rx='3' fill='%230F8A68'/%3E%3Crect x='44' y='26' width='10' height='12' rx='3' fill='%23C98A0B'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-<a class="skip-link" href="#main">Skip to the exam</a>
+<!-- Icons: Lucide (ISC licence, https://lucide.dev), see vendor/lucide/LICENSE -->
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /> <path d="M20 2v4" /> <path d="M22 4h-4" /> <circle cx="4" cy="20" r="2" /></symbol>
+  <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></symbol>
+  <symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /></symbol>
+  <symbol id="i-pencil-line" viewBox="0 0 24 24"><path d="M13 21h8" /> <path d="m15 5 4 4" /> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></symbol>
+  <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="M13 5h8" /> <path d="M13 12h8" /> <path d="M13 19h8" /> <path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4" /> <path d="M3 11v-1a4 4 0 0 1 4-4h14" /> <path d="m7 22-4-4 4-4" /> <path d="M21 13v1a4 4 0 0 1-4 4H3" /></symbol>
+  <symbol id="i-file-up" viewBox="0 0 24 24"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M12 12v6" /> <path d="m15 15-3-3-3 3" /></symbol>
+  <symbol id="i-key-round" viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></symbol>
+  <symbol id="i-external-link" viewBox="0 0 24 24"><path d="M15 3h6v6" /> <path d="M10 14 21 3" /> <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></symbol>
+  <symbol id="i-trash-2" viewBox="0 0 24 24"><path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z" /> <path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12" /> <path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17" /></symbol>
+  <symbol id="i-git-fork" viewBox="0 0 24 24"><circle cx="12" cy="18" r="3" /> <circle cx="6" cy="6" r="3" /> <circle cx="18" cy="6" r="3" /> <path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9" /> <path d="M12 12v3" /></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2" /> <path d="M12 2v2" /> <path d="M17 20v2" /> <path d="M17 2v2" /> <path d="M2 12h2" /> <path d="M2 17h2" /> <path d="M2 7h2" /> <path d="M20 12h2" /> <path d="M20 17h2" /> <path d="M20 7h2" /> <path d="M7 20v2" /> <path d="M7 2v2" /> <rect x="4" y="4" width="16" height="16" rx="2" /> <rect x="8" y="8" width="8" height="8" rx="1" /></symbol>
+  <symbol id="i-book-marked" viewBox="0 0 24 24"><path d="M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2" /> <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" /></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /> <path d="M3 3v5h5" /> <path d="M12 7v5l4 2" /></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 6v6l4 2" /></symbol>
+  <symbol id="i-log-out" viewBox="0 0 24 24"><path d="m16 17 5-5-5-5" /> <path d="M21 12H9" /> <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /></symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528" /></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <circle cx="12" cy="12" r="6" /> <circle cx="12" cy="12" r="2" /></symbol>
+  <symbol id="i-house" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></symbol>
+  <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 19v3" /> <path d="M19 10v2a7 7 0 0 1-14 0v-2" /> <rect x="9" y="2" width="6" height="13" rx="3" /></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z" /> <path d="M20.7 3.3 9.34 14.66" /></symbol>
+  <symbol id="i-volume-2" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol>
+  <symbol id="i-volume-x" viewBox="0 0 24 24"><path d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z" /> <path d="m16.5 14.5 5-5" /> <path d="m16.5 9.5 5 5" /></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+  <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m16 9-5.5 5.5L8 12" /></symbol>
+  <symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="m15 9-6 6" /> <path d="m9 9 6 6" /></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" /></symbol>
+  <symbol id="i-triangle-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /> <path d="M12 9v4" /> <path d="M12 17h.01" /></symbol>
+  <symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /> <path d="M22 10v6" /> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" /></symbol>
+  <symbol id="i-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z" /> <path d="M15 5.764v15" /> <path d="M9 3.236v15" /></symbol>
+  <symbol id="i-circle-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /> <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" /> <path d="M12 17h.01" /></symbol>
+  <symbol id="i-refresh-cw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2" /> <path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2" /> <path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8" /> <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" /></symbol>
+  <symbol id="i-party-popper" viewBox="0 0 24 24"><path d="M10 2.015a3 3 0 0 1 .836 3.216" /> <path d="M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2" /> <path d="M15 2h.01" /> <path d="M21 16h.01" /> <path d="M22 11.764a3 3 0 0 0-4.246.247" /> <path d="M22 7h.01" /> <path d="M3.828 15.828 8.13 20.13" /> <path d="m5.46 11.462 7.001 7" /> <path d="M6 3h.01" /> <path d="M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z" /></symbol>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" /> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" /> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" /> <path d="M4 22h16" /> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" /> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" /></symbol>
+  <symbol id="i-square-stack" viewBox="0 0 24 24"><path d="M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2" /> <path d="M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2" /> <rect width="8" height="8" x="14" y="14" rx="2" /></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+  <symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="M21 4v16" /> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" /></symbol>
+  <symbol id="i-settings-2" viewBox="0 0 24 24"><path d="M14 17H5" /> <path d="M19 7h-9" /> <circle cx="17" cy="17" r="3" /> <circle cx="7" cy="7" r="3" /></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /> <circle cx="12" cy="12" r="3" /></symbol>
+  <symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5" /> <path d="M20 21a8 8 0 0 0-16 0" /></symbol>
+</svg>
 
-<div class="app">
+<a class="skip-link" href="#main">Skip to content</a>
 
-  <aside class="rail">
-    <div class="brand">
-      <span class="brand-mark" aria-hidden="true">K</span>
-      <div class="brand-text">
-        <p class="brand-name">Kernel<span>/</span>Exam</p>
-        <p class="brand-sub">Operating System Concepts · 9e</p>
+<header class="topbar">
+  <button type="button" class="brand" id="brand" aria-label="Kernel Exam, back to papers">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span class="brand-name">Kernel Exam</span>
+  </button>
+
+  <nav class="topnav" id="topnav-home" aria-label="Sections">
+    <a href="#papers"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg><span>Papers</span></a>
+    <a href="#history"><svg class="icon" aria-hidden="true"><use href="#i-history"></use></svg><span>Past attempts</span></a>
+  </nav>
+
+  <div class="topquiz" id="topnav-quiz" hidden>
+    <span class="clock" id="stat-time" aria-label="Time left">60:00</span>
+    <button type="button" class="btn quiet sm" id="btn-leave"><svg class="icon" aria-hidden="true"><use href="#i-log-out"></use></svg><span class="btn-label">Save and leave</span></button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ HOME ============ -->
+  <section class="screen" id="screen-home">
+    <div class="hero">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <h1 class="display">Revise operating systems in short bursts.</h1>
+          <p class="lede">
+            Self-marked papers from <cite>Operating System Concepts</cite>: 40 fill-in questions,
+            then 20 multiple-choice questions with two or three right answers, in one hour. Load your
+            PDF of the book and Gemini writes a new paper from any chapter whenever you want one.
+          </p>
+          <div class="hero-cta">
+            <button type="button" class="btn" data-guide="tour"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg><span class="btn-label">Take the tour with Ada</span></button>
+            <a class="btn quiet" href="#papers"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg><span class="btn-label">See the papers</span></a>
+          </div>
+        </div>
+        <figure class="hero-ada">
+          <button type="button" class="hero-ada-btn" data-guide="tour" aria-label="Start the tour with Ada, your guide">
+            <img src="img/ada-hero.webp" alt="" width="400" height="520" decoding="async">
+          </button>
+          <figcaption><strong>Ada</strong> shows you around, answers questions and cheers you on after every paper.</figcaption>
+        </figure>
       </div>
+
+      <figure class="hero-gantt" aria-label="The papers laid out on a chapter timeline">
+        <div class="gantt" id="hero-gantt"></div>
+        <div class="gantt-axis" id="hero-axis" aria-hidden="true"></div>
+        <figcaption>Chapters covered, read like a Gantt chart. Pick a burst to jump to its paper.</figcaption>
+      </figure>
     </div>
 
-    <div class="rail-log" id="rail-log" aria-hidden="true"></div>
+    <div class="controls" role="group" aria-label="Attempt settings">
+      <dl class="format">
+        <div><dt>Section A</dt><dd>40 fill in the blank</dd></div>
+        <div><dt>Section B</dt><dd>20 multiple choice, two or three answers each</dd></div>
+        <div><dt>Time</dt><dd>1 hour, marked automatically when it runs out</dd></div>
+      </dl>
 
-    <nav class="qgrid-wrap" id="qgrid-wrap" aria-label="Question navigator" hidden>
-      <p class="rail-label">Question index</p>
-      <div class="qgrid" id="qgrid"></div>
-      <ul class="legend">
-        <li><i class="dot dot-current"></i>Current</li>
-        <li><i class="dot dot-answered"></i>Answered</li>
-        <li><i class="dot dot-ok"></i>Correct</li>
-        <li><i class="dot dot-bad"></i>Missed</li>
-      </ul>
-    </nav>
-
-    <div class="rail-foot">
-      <button type="button" class="rail-btn" id="btn-restart" hidden>Start over</button>
-      <p class="rail-note">Progress is saved in this browser.</p>
+      <label class="switch">
+        <input type="checkbox" id="opt-study">
+        <span class="track" aria-hidden="true"></span>
+        <span class="switch-text">
+          <strong>Instant feedback</strong>
+          <small>Check each answer as you go instead of at the end</small>
+        </span>
+      </label>
     </div>
-  </aside>
 
-  <main id="main">
-
-    <!-- ============ HOME ============ -->
-    <section class="screen" id="screen-home">
-      <div class="meta-row">
-        <span>Self-assessment</span>
-        <span>120 items · answer key included</span>
+    <details class="gen" id="gen" open>
+      <summary class="gen-summary">
+        <span class="gen-sum-title"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>New questions from your textbook</span>
+        <span class="gen-sum-status" id="gen-sum-status">Not set up</span>
+      </summary>
+      <div class="gen-body">
+        <p class="gen-lede">
+          Load your PDF of <cite>Operating System Concepts</cite> once and add a free Gemini API key.
+          Each time you press Generate, Gemini writes a new paper from the chapter text: 40 fill-in
+          and 20 multiple-choice questions, checked before you see them, and different from the
+          questions you already have.
+        </p>
+        <p class="gen-file-warning" id="gen-file-warning" hidden>
+          Reading a PDF needs the site on a local server. In the os-quiz folder run
+          <code>npx serve .</code> and open http://localhost:3000.
+        </p>
+        <ol class="gen-steps">
+          <li class="gen-step" id="step-book">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-file-up"></use></svg>Your PDF</h3>
+            <p class="step-status" id="book-status">No PDF loaded yet.</p>
+            <div class="drop" id="book-drop">
+              <label class="btn ghost sm file-btn">
+                <input type="file" id="book-file" accept="application/pdf,.pdf">
+                <svg class="icon" aria-hidden="true"><use href="#i-file-up"></use></svg><span id="book-file-text">Choose PDF</span>
+              </label>
+              <span class="drop-hint">or drop it here</span>
+            </div>
+            <div class="meter" id="book-meter" hidden><i id="book-bar"></i></div>
+            <button type="button" class="btn quiet sm" id="book-forget" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg><span class="btn-label">Remove PDF</span></button>
+            <p class="step-fine">The PDF is read on this computer and never uploaded. Only the text of the chapters you generate from is sent to Gemini.</p>
+          </li>
+          <li class="gen-step" id="step-key">
+            <h3><svg class="icon" aria-hidden="true"><use href="#i-key-round"></use></svg>Gemini API key</h3>
+            <p class="step-status" id="key-status">No key saved.</p>
+            <div class="key-help">
+              <a class="btn sm key-create" id="key-create" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#i-external-link"></use></svg><span class="btn-label">Create a free key in Google AI Studio</span></a>
+              <ol class="key-steps">
+                <li>Sign in with your Google account.</li>
+                <li>Press <strong>Create API key</strong>, then copy it.</li>
+                <li>Paste it below and press <strong>Save key</strong>.</li>
+              </ol>
+            </div>
+            <form class="key-form" id="key-form" autocomplete="off">
+              <label class="sr-only" for="key-input">Gemini API key</label>
+              <input type="password" id="key-input" class="key-input" placeholder="Paste your key"
+                     spellcheck="false" autocomplete="off" autocapitalize="off">
+              <button type="submit" class="btn sm" id="key-save"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span class="btn-label">Save key</span></button>
+            </form>
+            <div class="key-model" id="key-model-row" hidden>
+              <label for="key-model">Model</label>
+              <select id="key-model"></select>
+              <button type="button" class="btn quiet sm" id="key-forget"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg><span class="btn-label">Remove key</span></button>
+            </div>
+            <p class="step-fine">
+              Your key is saved in this browser only. Each paper uses two to four requests, and Google may
+              use free-tier requests to improve its products.
+            </p>
+          </li>
+        </ol>
       </div>
+    </details>
 
-      <h1 class="display">Two exams.<br><em>Zero partial credit.</em></h1>
-
-      <p class="lede">
-        Fill in the exact term. Tick every correct option — two or three per question.
-        Built from the textbook, marked like a real paper: no hints unless you ask for them.
-      </p>
-
-      <div class="settings" role="group" aria-label="Exam options">
-        <label class="switch">
-          <input type="checkbox" id="opt-study">
-          <span class="track" aria-hidden="true"></span>
-          <span>Instant feedback</span>
-        </label>
-        <label class="switch">
-          <input type="checkbox" id="opt-shuffle">
-          <span class="track" aria-hidden="true"></span>
-          <span>Shuffle questions</span>
-        </label>
-      </div>
-
-      <div class="sets" id="sets"></div>
-
-      <div class="how">
-        <div class="how-item">
-          <span class="how-num">01</span>
-          <p><strong>Fill the blank.</strong> One word or phrase per line. Case, punctuation and spacing are ignored when marking.</p>
-        </div>
-        <div class="how-item">
-          <span class="how-num">02</span>
-          <p><strong>Select all that apply.</strong> Two or three options are correct. All of them, or the mark is lost.</p>
-        </div>
-        <div class="how-item">
-          <span class="how-num">03</span>
-          <p><strong>Read the key.</strong> Every question carries a section reference and a one-line explanation.</p>
-        </div>
-      </div>
-
-      <p class="colophon">Source: Silberschatz, Galvin &amp; Gagne — <em>Operating System Concepts</em>, 9th edition.</p>
+    <section class="papers" id="papers" aria-labelledby="papers-title">
+      <h2 class="section-title" id="papers-title">Papers</h2>
+      <div class="paper-list" id="sets"></div>
     </section>
 
-    <!-- ============ QUIZ ============ -->
-    <section class="screen" id="screen-quiz" hidden>
-      <header class="quiz-head">
-        <div>
-          <p class="meta-row meta-tight">
-            <span id="quiz-set">Chapter</span>
-            <span id="quiz-mode">Mode</span>
-          </p>
-          <h1 class="quiz-title" id="quiz-title">Exam</h1>
-        </div>
-        <div class="quiz-stats">
-          <div class="stat">
-            <span class="stat-label">Time</span>
-            <span class="stat-value" id="stat-time">00:00</span>
-          </div>
-          <div class="stat">
-            <span class="stat-label" id="stat-score-label">Score</span>
-            <span class="stat-value" id="stat-score">—</span>
-          </div>
-        </div>
-      </header>
+    <section class="history" id="history" aria-labelledby="history-title">
+      <div class="section-head">
+        <h2 class="section-title" id="history-title">Past attempts</h2>
+        <button type="button" class="btn quiet sm" id="btn-clear-history" hidden><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg><span class="btn-label">Clear history</span></button>
+      </div>
+      <div id="history-list"></div>
+    </section>
 
-      <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
-      <p class="progress-text" id="progress-text">Question 1 of 60</p>
+    <footer class="colophon">
+      Questions follow Silberschatz, Galvin &amp; Gagne, <cite>Operating System Concepts</cite>, 9th edition.
+      Progress and past attempts stay in this browser.
+    </footer>
+  </section>
 
+  <!-- ============ QUIZ ============ -->
+  <section class="screen" id="screen-quiz" hidden>
+    <header class="quiz-head">
+      <div>
+        <p class="quiz-sub"><span id="quiz-set">Chapter</span>, <span id="quiz-mode">mixed</span></p>
+        <h1 class="quiz-title" id="quiz-title">Exam</h1>
+      </div>
+      <div class="quiz-score" id="quiz-score" hidden>
+        <span class="score-num" id="stat-score">0/0</span>
+        <span class="score-label">correct so far</span>
+      </div>
+    </header>
+
+    <div class="strip-wrap">
+      <div class="strip" id="qstrip" role="toolbar" aria-label="Questions"></div>
+      <div class="strip-foot">
+        <p id="progress-text">Question 1 of 30</p>
+        <ul class="legend" aria-label="Legend">
+          <li><i class="sw sw-run"></i>Current</li>
+          <li><i class="sw sw-wait"></i>Answered</li>
+          <li class="legend-study"><i class="sw sw-ok"></i>Correct</li>
+          <li class="legend-study"><i class="sw sw-bad"></i>Missed</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="stage">
       <article class="qcard" id="qcard">
         <p class="q-meta">
-          <span class="q-index" id="q-index">Q 01</span>
-          <span class="sep" aria-hidden="true">/</span>
+          <span class="q-index" id="q-index">Question 1</span>
           <span id="q-type">Fill in the blank</span>
           <span class="tag" id="q-tag">Ch. 1</span>
         </p>
@@ -138,68 +263,96 @@
 
         <fieldset class="answer options" id="multi-form" hidden>
           <legend class="sr-only">Select all correct options</legend>
+          <p class="opt-hint">Select every correct option. Two or three are right.</p>
           <div id="multi-list"></div>
         </fieldset>
 
         <div class="feedback" id="feedback" role="status" aria-live="polite" hidden></div>
       </article>
+    </div>
 
-      <nav class="quiz-nav" aria-label="Question navigation">
-        <button type="button" class="btn ghost" id="btn-prev">← Previous</button>
-        <div class="nav-mid">
-          <button type="button" class="btn ghost" id="btn-check" hidden>Check answer</button>
-          <button type="button" class="btn" id="btn-next">Next →</button>
-        </div>
-      </nav>
-
-      <p class="kbd-hint">Enter to <span id="hint-action">continue</span> · ← → to move between questions</p>
-    </section>
-
-    <!-- ============ RESULT ============ -->
-    <section class="screen" id="screen-result" hidden>
-      <div class="result-head">
-        <div>
-          <p class="meta-row meta-tight">
-            <span id="res-set">Exam</span>
-            <span id="res-mode">Mode</span>
-          </p>
-          <h1 class="display result-title">Marked.</h1>
-          <p class="lede" id="res-line"></p>
-        </div>
-        <div class="stamp" aria-hidden="true">
-          <span class="stamp-pct" id="res-pct">—</span>
-          <span class="stamp-label">Graded</span>
-        </div>
+    <nav class="quiz-nav" aria-label="Question navigation">
+      <button type="button" class="btn quiet" id="btn-prev"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"></use></svg><span class="btn-label">Previous</span></button>
+      <div class="nav-right">
+        <button type="button" class="btn ghost" id="btn-check" hidden><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><span class="btn-label">Check answer</span></button>
+        <button type="button" class="btn icon-end" id="btn-next"><span class="btn-label">Next question</span><svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
       </div>
+    </nav>
 
-      <div class="breakdown" id="res-breakdown"></div>
+    <p class="kbd-hint">Press Enter to <span id="hint-action">continue</span>. Use the arrow keys to move between questions.</p>
+  </section>
 
-      <div class="review-head">
-        <h2 class="section-title">Review</h2>
-        <div class="filters" id="res-filters" role="group" aria-label="Filter review">
-          <button type="button" class="chip-btn is-on" data-filter="all">All</button>
-          <button type="button" class="chip-btn" data-filter="wrong">Missed</button>
-        </div>
+  <!-- ============ RESULT ============ -->
+  <section class="screen" id="screen-result" hidden>
+    <div class="result-head">
+      <p class="quiz-sub" id="res-meta">Paper</p>
+      <h1 class="display result-title"><span class="res-pct" id="res-pct">0%</span> <span id="res-set">on the paper</span></h1>
+      <p class="lede" id="res-line"></p>
+    </div>
+
+    <div class="strip-wrap">
+      <div class="strip strip-result" id="res-strip" role="toolbar" aria-label="Results by question"></div>
+      <div class="strip-foot">
+        <p>Pick a slice to open that question below.</p>
+        <ul class="legend" aria-label="Legend">
+          <li><i class="sw sw-ok"></i>Correct</li>
+          <li><i class="sw sw-bad"></i>Missed</li>
+        </ul>
       </div>
+    </div>
 
-      <div class="review" id="review"></div>
+    <div class="breakdown" id="res-breakdown"></div>
 
-      <nav class="result-nav" aria-label="Result actions">
-        <button type="button" class="btn" id="btn-again">Retake this exam</button>
-        <button type="button" class="btn ghost" id="btn-home">Choose another exam</button>
-      </nav>
-    </section>
+    <nav class="result-nav" aria-label="What next">
+      <button type="button" class="btn" id="btn-again"><svg class="icon" aria-hidden="true"><use href="#i-repeat"></use></svg><span class="btn-label">Take the paper again</span></button>
+      <button type="button" class="btn ghost" id="btn-missed"><svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg><span class="btn-label">Retry the ones I missed</span></button>
+      <button type="button" class="btn ghost" id="btn-generate" hidden><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg><span class="btn-label">Generate a new paper</span></button>
+      <button type="button" class="btn quiet" id="btn-home"><svg class="icon" aria-hidden="true"><use href="#i-house"></use></svg><span class="btn-label">Back to papers</span></button>
+    </nav>
 
-  </main>
-</div>
+    <div class="review-head">
+      <h2 class="section-title">Review</h2>
+      <div class="filters" id="res-filters" role="group" aria-label="Filter review">
+        <button type="button" class="chip-btn is-on" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" class="chip-btn" data-filter="wrong" aria-pressed="false">Missed only</button>
+      </div>
+    </div>
+
+    <div class="review" id="review"></div>
+  </section>
+
+</main>
+
+<dialog class="ask" id="ask" aria-labelledby="ask-msg">
+  <p id="ask-msg"></p>
+  <div class="ask-actions">
+    <button type="button" class="btn quiet" id="ask-cancel">Cancel</button>
+    <button type="button" class="btn" id="ask-ok">Continue</button>
+  </div>
+</dialog>
+
+<dialog class="ask gen-dialog" id="gen-dialog" aria-labelledby="gen-d-title">
+  <h2 class="gen-d-title" id="gen-d-title">Writing a new paper</h2>
+  <p class="gen-d-stage" id="gen-d-stage" aria-live="polite">Preparing the chapter text.</p>
+  <div class="meter is-wait" id="gen-d-meter" aria-hidden="true"><i id="gen-d-bar"></i></div>
+  <p class="gen-d-meta"><span id="gen-d-time">0:00</span> <span class="gen-d-note" id="gen-d-note" aria-live="polite"></span></p>
+  <div class="ask-actions">
+    <button type="button" class="btn quiet" id="gen-d-cancel">Stop</button>
+    <a class="btn ghost" id="gen-d-studio" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" hidden><svg class="icon" aria-hidden="true"><use href="#i-external-link"></use></svg><span class="btn-label">Google AI Studio</span></a>
+    <button type="button" class="btn ghost" id="gen-d-setup" hidden>Open the setup</button>
+    <button type="button" class="btn" id="gen-d-retry" hidden>Try again</button>
+  </div>
+</dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <noscript>
-  <p style="padding:24px;font-family:Georgia,serif">This exam needs JavaScript enabled to mark your answers.</p>
+  <p style="padding:24px;font-family:system-ui,sans-serif">This exam needs JavaScript to mark your answers.</p>
 </noscript>
 
 <script src="data.js"></script>
+<script src="generator.js"></script>
 <script src="app.js"></script>
+<script type="module" src="guide.js"></script>
 </body>
 </html>
