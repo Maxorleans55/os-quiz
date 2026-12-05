@@ -53,6 +53,14 @@
   const secure = location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
   if ('serviceWorker' in navigator && secure && !native) {
     window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* not allowed here */ }); });
+    // the installed app opens from its saved copy; when a newer version has been saved, say so
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (!e.data || e.data.type !== 'kernel-exam:updated') return;
+      const launch = window.KernelLaunch;
+      (launch ? launch.done : Promise.resolve()).then(() => {
+        setTimeout(() => toast('Kernel Exam has been updated. Close and reopen it to get the new version.'), 600);
+      });
+    });
   }
 
   /* ---------------- pieces of the page ---------------- */

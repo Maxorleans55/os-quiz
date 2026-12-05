@@ -155,13 +155,24 @@ Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install
   Android, `getInstalledRelatedApps`) outranks the note that it was installed. Ada also
   answers "how do I install the app?" and offers it once after your first paper.
 - **Launch screen** (`launch.js`, LAUNCH SCREEN in `styles.css`): only when the app opens
-  installed (home screen, desktop app, or the Android and iOS builds). It plays at least one
-  full run (about 1.5 s), finishes the run it is on once the page is ready, and never stays
+  installed (home screen, desktop app, or the Android and iOS builds). It draws the mark at
+  least once (about 1.4 s), finishes the run it is on once the page is ready, and never stays
   longer than 10 s; with reduced motion it is a still logo. Add `?launch` to the address to
-  see it in a normal tab. The Android and iOS splash images are its first frame, so the
-  native splash hands over to it without a jump.
-- The service worker keeps the app working offline: pages, scripts and data come from the
-  network first and from the cache when offline; pictures, fonts, the 3D model, Ada's motions
+  see it in a normal tab. The mark draws itself from an empty timeline, so there is no still
+  logo first. The Android and iOS apps open on a plain screen in the same colour, with no icon
+  (`native/scripts/android-launch.mjs` sets Android's own startup screen), so they go straight
+  into the animation. A copy installed from Chrome shows Chrome's icon screen while the app
+  starts, which a website can't turn off; it opens from the saved copy, so that screen only
+  flashes.
+- **Opening the installed app** (`start_url` is `./?source=app`): the service worker serves
+  the page and its files from the saved copy at once, so the launch screen shows straight away
+  even on a slow connection. In the background it checks every saved file; when a new version
+  is out, it saves the whole set together (never a mix of old and new) and the app says
+  "Kernel Exam has been updated. Close and reopen it to get the new version." A copy installed
+  before this change picks it up when Chrome next updates the app, or straight away if you
+  reinstall it.
+- In a browser tab the service worker keeps the website working offline: pages, scripts and
+  data come from the network first and from the cache when offline; pictures, fonts, the 3D model, Ada's motions
   and pdf.js are cached on first use. Generating new papers still needs a connection.
 - The two typefaces (Bricolage Grotesque, Atkinson Hyperlegible Next; SIL Open Font
   License) are served with the app from `vendor/fonts/`, so the type looks the same offline
@@ -184,8 +195,9 @@ npm run ios:check     # macOS only: build for the iOS Simulator without signing
 
 You need Node 22 or newer; for Android, Android Studio (it brings JDK 21 and the Android
 SDK); for iOS, a Mac with Xcode. The `android/` and `ios/` projects are generated the first
-time (with the Kernel Exam icon and splash screen from `native/assets/`); commit them if you
-start changing native code.
+time (with the Kernel Exam icon and plain splash screens from `native/assets/`, and Android's
+startup screen made plain by `scripts/android-launch.mjs`); commit them if you start changing
+native code.
 
 - **GitHub Actions** (`.github/workflows/apps.yml`) builds the APK on every pull request and
   push to `main`, and on `main` publishes it at
