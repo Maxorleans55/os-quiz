@@ -1,0 +1,12 @@
+{
+  "appId": "io.github.maxorleans55.kernelexam",
+  "appName": "Kernel Exam",
+  "webDir": "www",
+  "backgroundColor": "#E8ECF3",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  },
+  "ios": {
+    "contentInset": "always"
+  }
+}

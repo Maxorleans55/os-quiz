@@ -1,0 +1,88 @@
+name: Android and iOS apps
+
+# Builds Kernel Exam's native apps from the website (native/, Capacitor).
+# Android: an installable APK on every change; on main it is published for download at
+#   https://github.com/Maxorleans55/os-quiz/releases/download/android/kernel-exam.apk
+# iOS: checks that the app builds (installing on iPhones needs Apple signing; see README).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - '*.js'
+      - '*.css'
+      - 'manifest.webmanifest'
+      - 'img/**'
+      - 'vendor/**'
+      - 'native/**'
+      - '.github/workflows/apps.yml'
+  pull_request:
+    paths:
+      - 'index.html'
+      - '*.js'
+      - '*.css'
+      - 'manifest.webmanifest'
+      - 'img/**'
+      - 'vendor/**'
+      - 'native/**'
+      - '.github/workflows/apps.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run android:apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-exam-android
+          path: native/dist/kernel-exam.apk
+      - name: Publish the APK for download
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android >/dev/null 2>&1 || gh release create android \
+            --title "Kernel Exam for Android" \
+            --notes "Kernel Exam as an Android app. On your phone, download kernel-exam.apk and open it (allow installs from your browser if asked). Rebuilt automatically from main." \
+            --latest=false
+          gh release upload android dist/kernel-exam.apk --clobber
+
+  ios:
+    name: iOS build check
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - run: npm ci
+      - run: npm run ios:check

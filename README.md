@@ -21,13 +21,19 @@ always accepted, with or without its bracketed abbreviation.
 ## Features
 
 - **Ada, a 3D guide:** a full-length 3D character who walks onto the page along the bottom
-  edge of the window. On the tour she walks over to each part of the app, points at it and
+  edge of the window, moving with motion-captured idle, talking, walking and dancing clips.
+  On the tour she walks over to each part of the app, points at it and
   explains it from a speech balloon beside her head. She talks (browser voice) with
   lip-synced mouth shapes, waves, explains, thinks, shrugs, cheers and hops; her head
   follows your mouse, a click makes her react and a sideways drag spins her round. She
   answers questions about the app by text or microphone, keeps out of the way while you sit
   a paper, and after every paper she walks back in to congratulate you and suggest what to
   do next, based on your score, your strongest section and your previous attempt
+
+- **Install it as an app:** on Android, iPhone, iPad and computers Kernel Exam installs to
+  the home screen and opens offline (the built-in papers work without a connection). The app
+  invites people to install it the way their browser allows, and there are also real
+  Android and iOS apps built from the same files (see below)
 
 - **New papers from your PDF:** load the textbook once and Gemini writes a fresh
   40 + 20 paper for a built-in paper's chapters, or for any chapters you pick, every time
@@ -97,11 +103,19 @@ Notes:
 ## Ada, the guide
 
 - She is drawn on a transparent canvas the size of her body, moved along the bottom of the
-  window; the walk cycle runs at the speed the page moves her, so her feet don't slide.
+  window. Her body moves with motion-captured clips from Quaternius' Universal Animation
+  Library (CC0): idle, talking (while she speaks), walking, dancing (for a great score) and
+  reaching out (when you click her). They were retargeted onto her skeleton once with
+  `build/retarget_ual.py` (not shipped) into `vendor/guide/motions.json`, and are
+  cross-faded with three.js's AnimationMixer. Pointing, waving, thinking and the other
+  gestures blend over whichever clip is playing, and her head still follows your mouse.
+  Her walking speed on screen is the walk clip's measured stride, so her feet don't slide.
   Close her balloon and she walks off; Ask Ada brings her back. On phones she keeps to a
   corner with her balloon beside her, and a tap anywhere else sends her off after a
   compliment. With reduced motion turned on she appears in place instead of walking.
-- Her 3D model (`vendor/guide/ada.vrm`, 4.8 MB) and three.js load only when she is first
+- Her look: full-size outfit, skin and hair textures, a thin anime outline, a soft lavender
+  rim light and warm skin shading, with lighting tuned to match.
+- Her 3D model (`vendor/guide/ada.vrm`, 5.4 MB) and three.js load only when she is first
   needed (or quietly during your first paper, so she can congratulate you at the end); the
   home page uses two small still images (`img/`). Without WebGL she still talks, using the
   still image.
@@ -113,8 +127,56 @@ Notes:
 - Her compliments after a paper can be switched off with
   `localStorage['kernel-exam/v2:guide']` `{"cheer": false}`.
 - Credits: model by pixiv Inc. (VRM Public License 1.0, credit not required; see
-  `vendor/guide/README.txt`), three.js and three-vrm (MIT), icons by Lucide (ISC,
-  `vendor/lucide/LICENSE`).
+  `vendor/guide/README.txt`), motions by Quaternius (Universal Animation Library, CC0),
+  three.js and three-vrm (MIT), icons by Lucide (ISC, `vendor/lucide/LICENSE`).
+
+## Install it as an app
+
+Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install.js`):
+
+- **Android (Chrome, Edge, Samsung Internet) and computers (Chrome, Edge):** a banner on the
+  papers page and an **Install app** button in the top bar open the browser's own install
+  prompt.
+- **iPhone and iPad:** the same banner and button show the steps: Share, then
+  **Add to Home Screen**.
+- **Other Android browsers:** the menu steps, plus a link to the Android app (APK).
+- The banner never appears once the app is installed, inside the Android or iOS app, or
+  during a paper; **Not now** hides it for two weeks (the top-bar button stays). Ada also
+  answers "how do I install the app?" and offers it once after your first paper.
+- The service worker keeps the app working offline: pages, scripts and data come from the
+  network first and from the cache when offline; pictures, the 3D model, Ada's motions and
+  pdf.js are cached on first use. Generating new papers still needs a connection.
+
+## Android and iOS apps
+
+`native/` turns the same website into real apps with [Capacitor](https://capacitorjs.com)
+(MIT). The site is copied into the app, so it runs without a server and works offline.
+
+```bash
+cd native
+npm install
+npm run android       # open the Android project in Android Studio (run it on a phone or emulator)
+npm run android:apk   # build an installable APK: native/dist/kernel-exam.apk
+npm run ios           # macOS only: open the iOS project in Xcode
+npm run ios:check     # macOS only: build for the iOS Simulator without signing
+```
+
+You need Node 22 or newer; for Android, Android Studio (it brings JDK 21 and the Android
+SDK); for iOS, a Mac with Xcode. The `android/` and `ios/` projects are generated the first
+time (with the Kernel Exam icon and splash screen from `native/assets/`); commit them if you
+start changing native code.
+
+- **GitHub Actions** (`.github/workflows/apps.yml`) builds the APK on every pull request and
+  push to `main`, and on `main` publishes it at
+  <https://github.com/Maxorleans55/os-quiz/releases/download/android/kernel-exam.apk>, the
+  link the install steps offer on Android. It also checks that the iOS app builds.
+- The APK is a debug build, fine for installing directly on a phone. For Google Play, create
+  a release keystore and build a signed bundle in Android Studio (Build > Generate Signed
+  App Bundle).
+- iPhones only install apps signed by Apple: in Xcode, choose your team under Signing &
+  Capabilities to run it on your own iPhone, or join the Apple Developer Program for
+  TestFlight and the App Store. Until then the Add to Home Screen app is the way to put
+  Kernel Exam on an iPhone.
 
 ## Deploy to Vercel
 
@@ -150,13 +212,19 @@ styles.css      visual system (Gantt-chart theme)
 app.js          quiz engine, timer, grading, history, review, generate buttons
 generator.js    PDF reading, chapter detection, Gemini requests, question checks
 guide.js        Ada: walking on the page, tour, speech + lip sync, questions, compliments (ES module)
-guide-stage.js  Ada's 3D body: model loading, walk cycle, pointing, poses, gestures, expressions
+guide-stage.js  Ada's 3D body: model, motion-captured clips, pointing, poses, gestures, expressions
+install.js      install prompts (Android, iPhone, computers) and the service worker registration
+sw.js           service worker: the app opens offline
+manifest.webmanifest  app name, colours and icons for installing
 data.js         the built-in question bank (window.QUIZ_SETS)
-img/            still pictures of Ada for the hero and her button
+img/            still pictures of Ada for the hero and her button; img/icons/ app icons
 vendor/pdfjs/   pdf.js 6.5 (Apache-2.0), served locally so the CSP can stay 'self'
-vendor/guide/   three.js + three-vrm bundle (MIT) and ada.vrm (pixiv, VRM 1.0 licence)
+vendor/guide/   three.js + three-vrm bundle (MIT), ada.vrm (pixiv, VRM 1.0 licence) and
+                motions.json (Quaternius, CC0)
 vendor/lucide/  licence for the inline icon sprite
-vercel.json     static hosting config + headers
+vercel.json     static hosting config + headers (.vercelignore keeps native/ out)
+native/         the Android and iOS apps (Capacitor): config, build scripts, icon sources
+.github/        GitHub Actions: builds the Android APK and checks the iOS build
 ```
 
 ## Editing questions

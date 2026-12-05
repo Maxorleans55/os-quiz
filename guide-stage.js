@@ -2,11 +2,15 @@
    Ada's 3D body: loads the VRM character and animates her,
    full length on a transparent canvas so she can stand and walk
    on top of the page.
-   - walk cycle (legs, hips, arm swing) at a speed that matches
-     how fast the page moves her, so her feet don't slide
+   - motion-captured idle, talking, walking and dancing clips
+     (Quaternius' Universal Animation Library, CC0, retargeted
+     onto her skeleton by build/retarget_ual.py), cross-faded;
+     her walking speed on screen is the clip's measured stride,
+     so her feet don't slide. Without the clips she falls back
+     to a procedural walk and idle
    - aims an arm at any point on screen; poses and gestures
      (wave, explain, think, shrug, cheer, thumbs up, bow, nod,
-     hop) blend smoothly
+     hop) blend smoothly over whatever clip is playing
    - mouth shapes (aa, ih, ou, ee, oh) driven by setMouth()
    - blinks, breathes, sways, follows the cursor with her head;
      hair and skirt swing on the model's spring bones
@@ -19,6 +23,7 @@ import * as T from './vendor/guide/three-vrm.bundle.js';
 // to use another VRM character, point <meta name="ada-model" content="..."> at it
 const MODEL_META = document.querySelector('meta[name="ada-model"]');
 const MODEL_URL = new URL((MODEL_META && MODEL_META.content) || 'vendor/guide/ada.vrm', document.baseURI).href;
+const MOTIONS_URL = new URL('vendor/guide/motions.json', document.baseURI).href;
 const VISEMES = ['aa', 'ih', 'ou', 'ee', 'oh'];
 const WALK_SPEED = 1.1;          // metres per second
 const THIGH_SWING = 0.42;        // radians each way while walking
@@ -35,7 +40,7 @@ const POSES = {
   idle: {},
   wave: {
     rightUpperArm: [0, 0.3, 0.12], rightLowerArm: [0, 0.1, -1.55], rightHand: [0, 0, -0.1],
-    head: [0, -0.06, 0.08]
+    head: [0, -0.06, 0.08], fingers: 'openR'
   },
   // pointing to her left = the viewer's right
   pointRight: {
@@ -52,7 +57,7 @@ const POSES = {
   explain: {
     leftUpperArm: [0, -0.75, -1.05], rightUpperArm: [0, 0.75, 1.05],
     leftLowerArm: [0, -1.05, 0.15], rightLowerArm: [0, 1.05, -0.15],
-    leftHand: [0, 0, 0.25], rightHand: [0, 0, -0.25]
+    leftHand: [0, 0, 0.25], rightHand: [0, 0, -0.25], fingers: 'open'
   },
   think: {
     rightUpperArm: [0, 1.1, 0.9], rightLowerArm: [0, 0.35, -2.35], rightHand: [0, 0, 0.25],
@@ -62,7 +67,7 @@ const POSES = {
   shrug: {
     leftUpperArm: [0, -0.3, -1.38], rightUpperArm: [0, 0.3, 1.38],
     leftLowerArm: [0, -0.6, 1.25], rightLowerArm: [0, 0.6, -1.25],
-    leftShoulder: [0, 0, 0.2], rightShoulder: [0, 0, -0.2], head: [0, 0, 0.16]
+    leftShoulder: [0, 0, 0.2], rightShoulder: [0, 0, -0.2], head: [0, 0, 0.16], fingers: 'open'
   },
   cheer: {
     leftUpperArm: [0, -0.2, 0.55], rightUpperArm: [0, 0.2, -0.55],
@@ -98,6 +103,13 @@ function fingerTargets(kind) {
     ['Index', 'Middle', 'Ring', 'Little'].forEach((f) => curl('right', f, 0.9));
   } else if (kind === 'fists') {
     ['left', 'right'].forEach((s) => ['Index', 'Middle', 'Ring', 'Little'].forEach((f) => curl(s, f, 1.4)));
+  } else if (kind === 'open' || kind === 'openR') {         // a relaxed open hand, fingers slightly apart
+    (kind === 'open' ? ['left', 'right'] : ['right']).forEach((side) => {
+      const sign = side === 'left' ? -1 : 1;
+      FINGERS.forEach((f, fi) => (f === 'Thumb' ? JOINTS.Thumb : JOINTS.other).forEach((j, i) => {
+        t[side + f + j] = f === 'Thumb' ? [0, sign * 0.15, 0] : [0, i === 0 ? sign * (fi - 2) * 0.06 : 0, sign * 0.08];
+      }));
+    });
   } else if (kind === 'thumbR') {
     ['Index', 'Middle', 'Ring', 'Little'].forEach((f) => curl('right', f, 1.45));
   }
@@ -139,9 +151,10 @@ export async function createStage(host, opts = {}) {
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(24, 1, 0.1, 50);
-  scene.add(new T.HemisphereLight(0xffffff, 0x9aa5c7, 1.1));
-  const key = new T.DirectionalLight(0xffffff, 2.0); key.position.set(2.2, 3.5, 4.5); scene.add(key);
-  const fill = new T.PointLight(0xfff0e0, 6, 12, 2); fill.position.set(-1.4, 1.6, 2.6); scene.add(fill);
+  // lighting tuned with the outline and rim in the model: crisp cel shading, warm skin, not washed out
+  scene.add(new T.HemisphereLight(0xffffff, 0x9aa5c7, 0.75));
+  const key = new T.DirectionalLight(0xffffff, 2.3); key.position.set(2.2, 3.5, 4.5); scene.add(key);
+  const fill = new T.PointLight(0xfff0e0, 3.2, 12, 2); fill.position.set(-1.4, 1.6, 2.6); scene.add(fill);
   const rim = new T.DirectionalLight(0xdfe6ff, 0.9); rim.position.set(-3, 2.5, -3); scene.add(rim);
 
   // a soft shadow on the floor, so she stands on the page instead of floating
@@ -161,6 +174,9 @@ export async function createStage(host, opts = {}) {
   lookTarget.position.set(0, 1.35, 3);
   scene.add(lookTarget);
 
+  // motion-captured clips load alongside the model
+  const motionsJob = fetch(MOTIONS_URL).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
   // ---- load ----
   const loader = new T.GLTFLoader();
   loader.register((parser) => new T.VRMLoaderPlugin(parser));
@@ -171,7 +187,14 @@ export async function createStage(host, opts = {}) {
   if (!vrm) throw new Error('The character file could not be read.');
   T.VRMUtils.removeUnnecessaryVertices(gltf.scene);
   T.VRMUtils.combineSkeletons(gltf.scene);
-  gltf.scene.traverse((n) => { n.frustumCulled = false; });
+  // sharp textures at any angle
+  const aniso = renderer.capabilities.getMaxAnisotropy();
+  gltf.scene.traverse((n) => {
+    n.frustumCulled = false;
+    (Array.isArray(n.material) ? n.material : n.material ? [n.material] : []).forEach((m) => {
+      Object.keys(m).forEach((key) => { const t = m[key]; if (t && t.isTexture && t.anisotropy !== aniso) { t.anisotropy = aniso; t.needsUpdate = true; } });
+    });
+  });
   pivot.add(vrm.scene);
   if (vrm.lookAt) vrm.lookAt.target = lookTarget;
 
@@ -200,6 +223,47 @@ export async function createStage(host, opts = {}) {
   const stride = 2 * legLen * Math.sin(THIGH_SWING);          // metres per step
   const walkHz = WALK_SPEED / (2 * stride);                    // two steps per cycle
 
+  // ---- motion capture: one clip plays under everything, cross-faded; poses blend on top ----
+  let mocap = null;
+  try {
+    const M = await motionsJob;
+    if (M && M.clips && T.AnimationMixer) mocap = buildMocap(M);
+  } catch (e) { mocap = null; }
+
+  function buildMocap(M) {
+    let root = bone('hips');
+    while (root.parent) root = root.parent;
+    const mixer = new T.AnimationMixer(root);
+    const hipsNode = bone('hips');
+    const hipsRest = hipsNode.position.clone();
+    const actions = {};
+    Object.keys(M.clips).forEach((name) => {
+      const c = M.clips[name];
+      const n = c.frames, times = new Float32Array(n);
+      for (let i = 0; i < n; i++) times[i] = c.duration * i / (n - 1);
+      const tracks = [];
+      M.bones.forEach((b) => {
+        const node = bone(b);
+        if (!node) return;
+        const a = c.rot[b];
+        tracks.push(a.length === 4
+          ? new T.QuaternionKeyframeTrack(node.name + '.quaternion', [0], a)
+          : new T.QuaternionKeyframeTrack(node.name + '.quaternion', times, a));
+      });
+      const v = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) {
+        v[i * 3] = hipsRest.x + (c.hips ? c.hips[i * 3] : 0);
+        v[i * 3 + 1] = hipsRest.y + (c.hips ? c.hips[i * 3 + 1] : 0);
+        v[i * 3 + 2] = hipsRest.z + (c.hips ? c.hips[i * 3 + 2] : 0);
+      }
+      tracks.push(new T.VectorKeyframeTrack(hipsNode.name + '.position', times, v));
+      const action = mixer.clipAction(new T.AnimationClip(name, c.duration, tracks));
+      if (name === 'interact') { action.setLoop(T.LoopOnce, 1); action.clampWhenFinished = true; }
+      actions[name] = action;
+    });
+    return { mixer, actions, speed: (M.clips.walk && M.clips.walk.speed) || WALK_SPEED };
+  }
+
   // ---- framing: her whole body, with room above for a raised arm or a hop ----
   let framing = opts.framing || 'full';
   let W = opts.width || host.clientWidth || 300, H = opts.height || host.clientHeight || 300;
@@ -217,7 +281,8 @@ export async function createStage(host, opts = {}) {
     const cy = lo + span / 2;
     const fov = camera.fov * Math.PI / 180;
     let dist = (span / 2) / Math.tan(fov / 2);
-    const widthNeeded = (1.45 / 2) / (Math.tan(fov / 2) * camera.aspect);    // arms out
+    const armSpan = framing === 'portrait' ? 0.55 : framing === 'upper' ? 0.95 : 1.45;
+    const widthNeeded = (armSpan / 2) / (Math.tan(fov / 2) * camera.aspect);   // arms out
     if (framing !== 'full') dist = Math.max(dist, widthNeeded);
     else if (dist < widthNeeded) { dist = widthNeeded; span = 2 * dist * Math.tan(fov / 2); lo = cy - span / 2; }
     camera.position.set(0, cy, dist);
@@ -240,6 +305,11 @@ export async function createStage(host, opts = {}) {
   let eyesFixed = false;
   const walk = {};
   LEGS.concat(['hips', 'spine', 'chest', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm']).forEach((b) => { walk[b] = [0, 0, 0]; });
+  let base = null, talkHold = 0, danceUntil = 0, interactUntil = 0;
+  let poseBones = new Set();                      // bones the current pose takes over from the clip
+  const ow = {}, oq = {}, oqOn = {};              // per bone: overlay weight, eased target, started
+  posed.forEach((b) => { ow[b] = 0; oq[b] = new T.Quaternion(); oqOn[b] = false; });
+  const tmpE = new T.Euler(), tmpQ = new T.Quaternion();
 
   function targetFor(name) {
     const p = POSES[name] || {};
@@ -258,6 +328,10 @@ export async function createStage(host, opts = {}) {
     after = then || 'idle';
     poseTurn = POSES[name].turn || 0;
     if (name !== 'aim') eyesFixed = false;
+    poseBones = new Set();
+    const p = POSES[name];
+    Object.keys(p).forEach((b) => { if (b !== 'fingers' && b !== 'turn') poseBones.add(b); });
+    if (p.fingers) Object.keys(fingerTargets(p.fingers)).forEach((b) => poseBones.add(b));
   }
 
   // point at something dx, dy pixels away from her shoulder (screen axes: +x right, +y down)
@@ -284,7 +358,15 @@ export async function createStage(host, opts = {}) {
       case 'shake': shakeT = 0; break;
       case 'hop': hopT = 0; break;
       case 'wave': setPose('wave', 2.4); setMood({ happy: 0.85 }); break;
-      case 'cheer': setPose('cheer', 1.8); hopT = 0; setMood({ happy: 1 }); break;
+      case 'cheer':
+        if (mocap && mocap.actions.dance && !reduce) { setPose('idle', 0); danceUntil = elapsed + 2.6; setMood({ happy: 1 }); }
+        else { setPose('cheer', 1.8); hopT = 0; setMood({ happy: 1 }); }
+        break;
+      case 'interact':
+        if (mocap && mocap.actions.interact && !reduce) {
+          setPose('idle', 0); interactUntil = elapsed + mocap.actions.interact.getClip().duration - 0.3; setMood({ happy: 0.85 });
+        } else { setPose('wave', 2.4); setMood({ happy: 0.85 }); }
+        break;
       case 'thumbsUp': setPose('thumbsUp', 2.2); setMood({ happy: 0.9 }); break;
       case 'shrug': setPose('shrug', 1.8); setMood({ happy: 0.1, sad: 0.2 }); break;
       case 'think': setPose('think', 2.6); setMood({ happy: 0, relaxed: 0.3 }); break;
@@ -298,6 +380,7 @@ export async function createStage(host, opts = {}) {
   function setMouth(weights) {
     VISEMES.forEach((v) => { mouthTarget[v] = weights && weights[v] ? weights[v] : 0; });
     talking = weights ? 1 : 0;
+    if (weights) talkHold = elapsed + 0.6;
   }
 
   // where her eyes look: x, y in -1..1 (null: at the viewer)
@@ -335,6 +418,21 @@ export async function createStage(host, opts = {}) {
     return -(1 - Math.abs(c1)) * 0.06 * w;                                        // hips dip at full stride
   }
 
+  // which motion-captured clip plays under everything else
+  function chooseBase() {
+    const want = walking ? 'walk'
+      : elapsed < danceUntil ? 'dance'
+      : elapsed < interactUntil ? 'interact'
+      : (elapsed < talkHold && !reduce) ? 'talk' : 'idle';
+    if (want === base || !mocap.actions[want]) return;
+    const next = mocap.actions[want];
+    const fade = want === 'walk' || base === 'walk' ? 0.25 : 0.45;
+    next.reset();
+    next.play();
+    if (base) mocap.actions[base].crossFadeTo(next, fade, false); else next.fadeIn(0.2);
+    base = want;
+  }
+
   function tick(now) {
     const raw = Math.min(0.1, (now - last) / 1000);
     const dt = Math.min(0.05, raw);                // small steps keep the hair springs calm
@@ -344,44 +442,70 @@ export async function createStage(host, opts = {}) {
 
     const k = 1 - Math.pow(0.0008, dt);           // ~smooth follow
     const kf = 1 - Math.pow(0.00002, dt);         // faster for mouth
-    posed.forEach((b) => {
-      const c = current[b], t = target[b] || [0, 0, 0];
-      c[0] = ease(c[0], t[0], k); c[1] = ease(c[1], t[1], k); c[2] = ease(c[2], t[2], k);
-    });
-
-    const bob = reduce ? 0 : walkLayer(dt, raw);
+    let bob = 0;
+    if (mocap) {
+      walkBlend = ease(walkBlend, walking ? 1 : 0, 1 - Math.pow(0.002, dt));
+      chooseBase();
+      mocap.mixer.update(raw);                     // real time, like the page moving her
+    } else {
+      posed.forEach((b) => {
+        const c = current[b], t = target[b] || [0, 0, 0];
+        c[0] = ease(c[0], t[0], k); c[1] = ease(c[1], t[1], k); c[2] = ease(c[2], t[2], k);
+      });
+      bob = reduce ? 0 : walkLayer(dt, raw);
+    }
     const still = 1 - walkBlend;
 
-    // layers on top of the pose
-    const breathe = reduce ? 0 : Math.sin(elapsed * 1.6) * 0.022;
-    const sway = reduce ? 0 : Math.sin(elapsed * 0.5) * 0.03 * still;
+    // layers on top of the motion
     gazeNow.x = ease(gazeNow.x, pose === 'aim' ? 0 : gazeTarget.x, k);
     gazeNow.y = ease(gazeNow.y, pose === 'aim' ? 0 : gazeTarget.y, k);
     let headX = gazeNow.y * 0.22 * still, headY = gazeNow.x * 0.42 * still, headZ = -gazeNow.x * 0.05 * still;
     if (nodT >= 0) { nodT += dt; if (nodT > 1.1) nodT = -1; else headX += Math.sin(nodT * Math.PI * 2 / 0.55) * 0.13 * (1 - nodT / 1.1); }
     if (shakeT >= 0) { shakeT += dt; if (shakeT > 1.1) shakeT = -1; else headY += Math.sin(shakeT * Math.PI * 2 / 0.5) * 0.16 * (1 - shakeT / 1.1); }
-    if (talking && !reduce) { headX += Math.sin(elapsed * 7.3) * 0.018; headY += Math.sin(elapsed * 3.1) * 0.02; }
+    if (talking && !reduce && !mocap) { headX += Math.sin(elapsed * 7.3) * 0.018; headY += Math.sin(elapsed * 3.1) * 0.02; }
     let waveOsc = 0;
     if (pose === 'wave' && !reduce) waveOsc = Math.sin(elapsed * 9) * 0.28;
     if (!eyesFixed) lookTarget.position.set(gazeNow.x * 1.8 * still, headPos.y - gazeNow.y * 0.8 * still, 2.4);
 
-    posed.forEach((b) => {
-      const node = bone(b);
-      if (!node) return;
-      const c = current[b];
-      let x = c[0], y = c[1], z = c[2];
-      const wv = walk[b];
-      if (wv) { x += wv[0]; y += wv[1]; z += wv[2]; }
-      if (b === 'chest') x += breathe;
-      if (b === 'spine') y += sway;
-      if (b === 'hips') y -= sway * 0.6;
-      if (b === 'neck') y += gazeNow.x * 0.12 * still;
-      if (b === 'head') { x += headX; y += headY; z += headZ; }
-      if (b === 'rightLowerArm') z += waveOsc;
-      if (b === 'leftUpperArm' && pose === 'idle') z += Math.sin(elapsed * 1.2) * 0.02 * still;
-      if (b === 'rightUpperArm' && pose === 'idle') z -= Math.sin(elapsed * 1.2 + 1) * 0.02 * still;
-      node.rotation.set(x, y, z);
-    });
+    if (mocap) {
+      // a pose takes over only the bones it names, easing in from wherever the clip had them
+      posed.forEach((b) => {
+        const node = bone(b);
+        if (!node) return;
+        const on = poseBones.has(b) && !walking;
+        ow[b] = ease(ow[b], on ? 1 : 0, k);
+        if (ow[b] > 0.003) {
+          const t = target[b] || [0, 0, 0];
+          tmpE.set(t[0], t[1], t[2] + (b === 'rightLowerArm' ? waveOsc : 0));
+          tmpQ.setFromEuler(tmpE);
+          if (!oqOn[b]) { oq[b].copy(node.quaternion); oqOn[b] = true; }
+          oq[b].slerp(tmpQ, k);
+          node.quaternion.slerp(oq[b], ow[b]);
+        } else { ow[b] = 0; oqOn[b] = false; }
+        if (b === 'head') { tmpE.set(headX, headY, headZ); tmpQ.setFromEuler(tmpE); node.quaternion.multiply(tmpQ); }
+        else if (b === 'neck') { tmpE.set(0, gazeNow.x * 0.12 * still, 0); tmpQ.setFromEuler(tmpE); node.quaternion.multiply(tmpQ); }
+      });
+    } else {
+      const breathe = reduce ? 0 : Math.sin(elapsed * 1.6) * 0.022;
+      const sway = reduce ? 0 : Math.sin(elapsed * 0.5) * 0.03 * still;
+      posed.forEach((b) => {
+        const node = bone(b);
+        if (!node) return;
+        const c = current[b];
+        let x = c[0], y = c[1], z = c[2];
+        const wv = walk[b];
+        if (wv) { x += wv[0]; y += wv[1]; z += wv[2]; }
+        if (b === 'chest') x += breathe;
+        if (b === 'spine') y += sway;
+        if (b === 'hips') y -= sway * 0.6;
+        if (b === 'neck') y += gazeNow.x * 0.12 * still;
+        if (b === 'head') { x += headX; y += headY; z += headZ; }
+        if (b === 'rightLowerArm') z += waveOsc;
+        if (b === 'leftUpperArm' && pose === 'idle') z += Math.sin(elapsed * 1.2) * 0.02 * still;
+        if (b === 'rightUpperArm' && pose === 'idle') z -= Math.sin(elapsed * 1.2 + 1) * 0.02 * still;
+        node.rotation.set(x, y, z);
+      });
+    }
 
     // turn + hop
     turn = ease(turn, facing != null ? facing : poseTurn, 1 - Math.pow(0.0004, dt));
@@ -446,7 +570,8 @@ export async function createStage(host, opts = {}) {
     facing() { return turn; },
     setWalk(on) { walking = !!on && !reduce; if (walking) { gazeTarget.x = gazeTarget.y = 0; } },
     pxPerMeter() { return H / span; },
-    walkSpeedPx() { return WALK_SPEED * H / span; },
+    walkSpeedPx() { return (mocap ? mocap.speed : WALK_SPEED) * H / span; },
+    hasMotion: !!mocap,
     start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); },
     stop() { running = false; cancelAnimationFrame(raf); },
     renderOnce(seconds) {             // advance time without a frame loop (snapshots, tests)

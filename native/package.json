@@ -1,0 +1,26 @@
+{
+  "name": "kernel-exam-native",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Kernel Exam as an Android and iOS app: the website bundled with Capacitor",
+  "type": "module",
+  "scripts": {
+    "web": "node scripts/copy-web.mjs",
+    "android": "node scripts/native.mjs android open",
+    "android:apk": "node scripts/native.mjs android apk",
+    "ios": "node scripts/native.mjs ios open",
+    "ios:check": "node scripts/native.mjs ios build"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.8",
+    "@capacitor/core": "^8.3.8",
+    "@capacitor/ios": "^8.3.8"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.3.8"
+  }
+}

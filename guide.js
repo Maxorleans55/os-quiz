@@ -99,6 +99,9 @@ const KB = [
     a: "You're welcome! Keep going: every paper makes the next one easier.", g: 'thumbsUp' },
   { keys: ['pass mark', 'pass', 'good score', 'grade', 'percent'],
     a: 'I count 60 percent as a pass and 80 percent as a strong pass. After each paper, retry the ones you missed and watch your score climb.', g: 'explain' },
+  { keys: ['install', 'installing', 'home screen', 'add to home', 'offline', 'apk', 'play store', 'app store', 'android', 'iphone', 'ipad', 'download the app', 'phone app'],
+    a: "You can install Kernel Exam like an app. It then opens from your home screen, and the built-in papers work offline. Tap Install the app and I'll show you how on your phone or computer.",
+    g: 'thumbsUp', action: { label: 'Install the app', icon: 'download', run: () => { if (window.KernelInstall) window.KernelInstall.open(); } } },
   { keys: ['phone', 'mobile', 'tablet', 'small screen'],
     a: 'Kernel Exam works on phones too. Tap the slices in the strip to move around, and tap Ask Ada whenever you need me.', g: 'nod' },
   { keys: ['motivate', 'motivation', 'tired', 'give up', 'hard', 'difficult', 'scared', 'nervous', 'exam tomorrow'],
@@ -257,7 +260,7 @@ function loadStage() {
   stageLoading = import('./guide-stage.js')
     .then((m) => m.createStage(ui.body, {
       reducedMotion: reduce,
-      maxDpr: narrow() ? 1.5 : 2,
+      maxDpr: 2,
       width: actor.size, height: actor.size,
       onProgress: (f) => { ui.launcherText.textContent = 'Ada is on her way, ' + Math.round(f * 100) + '%'; }
     }))
@@ -900,6 +903,18 @@ function cheerFor(r) {
   return { text: lines.join(' '), gesture, mood };
 }
 
+function cheerActions(r) {
+  const out = r.pct < 80 && !r.retry && r.right < r.n
+    ? [{ label: 'Retry the ones I missed', icon: 'target', run: () => { const b = document.getElementById('btn-missed'); if (b) b.click(); } }] : [];
+  // after the first paper, once: practise anywhere, offline too
+  const ins = window.KernelInstall;
+  if (ins && ins.available() && !prefs().installTip) {
+    setPref('installTip', true);
+    out.push({ label: 'Install the app', icon: 'download', run: () => ins.open() });
+  }
+  return out;
+}
+
 function onResult(r) {
   if (prefs().cheer === false) return;
   const c = cheerFor(r);
@@ -909,7 +924,7 @@ function onResult(r) {
     hideSpot();
     say(c.text, {
       gesture: c.gesture, mood: c.mood, cheer: true,
-      actions: r.pct < 80 && !r.retry && r.right < r.n ? [{ label: 'Retry the ones I missed', icon: 'target', run: () => { const b = document.getElementById('btn-missed'); if (b) b.click(); } }] : [],
+      actions: cheerActions(r),
       onEnd: () => {
         // on a phone she steps aside after a while, so the results are all yours
         if (narrow() && !wasHere) { clearTimeout(autoClose); autoClose = setTimeout(() => { if (openedFor === 'cheer' && actor.wanted) close(); }, 7000); }
@@ -989,7 +1004,7 @@ function greetNow() {
 
 function react() {
   if (!stage) return;
-  stage.gesture(pick(['wave', 'hop', 'nod', 'cheer', 'thumbsUp']));
+  stage.gesture(pick(['wave', 'hop', 'nod', 'cheer', 'thumbsUp', 'interact']));
   stage.setMood({ happy: 1 });
   setTimeout(() => { if (stage) stage.setMood(currentMood); }, 1800);
 }
