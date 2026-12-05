@@ -26,7 +26,8 @@
   var cap = window.Capacitor;
   var native = !!(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
   var installed = navigator.standalone === true || media('(display-mode: standalone)') ||
-    media('(display-mode: fullscreen)') || media('(display-mode: minimal-ui)');
+    media('(display-mode: fullscreen)') || media('(display-mode: minimal-ui)') ||
+    /[?&]source=app(?:&|$)/.test(location.search);          // the manifest's start_url
   var asked = /[?&]launch(?:[=&]|$)/.test(location.search);
   var active = native || installed || asked;
 

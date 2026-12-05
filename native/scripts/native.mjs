@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { copyWeb } from './copy-web.mjs';
+import { plainAndroidLaunch } from './android-launch.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
@@ -27,10 +28,12 @@ copyWeb();
 if (!existsSync(platform)) {
   run(platform === 'ios' ? 'npx cap add ios --packagemanager SPM' : 'npx cap add android');
 }
-// app icons and splash screens from assets/ (Kernel Exam's three bars). The splash is the launch
-// screen's first frame, light in dark mode too because the app itself is light, so the native
-// splash hands over to the animated launch screen without a jump.
+// app icons from assets/ (Kernel Exam's three bars). The splash images are plain, in the launch
+// screen's colour (light in dark mode too, like the app): opening the app goes straight into the
+// animated launch screen (launch.js) rather than showing a still logo first.
 run(`npx capacitor-assets generate --${platform} --iconBackgroundColor "#141B34" --iconBackgroundColorDark "#141B34" --splashBackgroundColor "#E8ECF3" --splashBackgroundColorDark "#E8ECF3"`);
+// Android 12+ draws the app icon on its own startup screen unless told otherwise
+if (platform === 'android') plainAndroidLaunch(join(root, 'android'));
 run(`npx cap sync ${platform}`);
 
 if (action === 'open') {
