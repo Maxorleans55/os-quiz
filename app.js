@@ -1808,7 +1808,7 @@
      Boot
      ------------------------------------------------------------ */
 
-  window.KernelApp = {
+  window.KernelApp = { toast,
     goHome: function () { if (current === 'quiz') leave(); else showHome(); },
     screen: function () { return current; }
   };

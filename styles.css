@@ -140,6 +140,15 @@ cite { font-style: italic; }
   transition: background 0.2s, color 0.2s;
 }
 .topnav a:hover { background: var(--surface); color: var(--ink); }
+.topnav-install {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 14px; border: 0; border-radius: 999px;
+  background: var(--ink); color: #fff;
+  font: inherit; font-weight: 700; cursor: pointer;
+  transition: transform 0.2s var(--ease-spring), background 0.2s;
+}
+.topnav-install:hover { transform: translateY(-1px); background: #232c52; }
+.topnav-install:focus-visible { outline: 3px solid var(--run); outline-offset: 3px; }
 
 .topquiz { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .clock.is-low { color: #fff; background: var(--bad); box-shadow: none; animation: clock-beat 1s ease-in-out infinite; }
@@ -1011,6 +1020,38 @@ body.is-study .legend-study { display: inline-flex !important; }
 .ask p { margin: 0 0 22px; font-size: 18px; line-height: 1.45; }
 .ask-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
+/* ============================== INSTALL THE APP ============================== */
+
+.install-banner {
+  display: flex; align-items: center; gap: 14px;
+  margin: 0 0 20px; padding: 12px 14px 12px 12px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  animation: tip-in 0.4s var(--ease-spring);
+}
+.install-banner[hidden] { display: none; }
+.install-banner img { flex: none; width: 48px; height: 48px; border-radius: 12px; }
+.install-banner .ib-text { flex: 1 1 auto; min-width: 0; }
+.install-banner strong { display: block; font-family: var(--display); font-size: 18px; font-weight: 700; }
+.install-banner p { margin: 2px 0 0; color: var(--ink-3); font-size: 15px; line-height: 1.4; }
+.install-banner .ib-actions { flex: none; display: flex; gap: 6px; }
+
+.install-sheet { width: min(460px, calc(100vw - 32px)); }
+.install-sheet .is-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.install-sheet .is-head img { flex: none; width: 52px; height: 52px; border-radius: 13px; }
+.install-sheet h2 { margin: 0; font-family: var(--display); font-size: 22px; letter-spacing: -0.01em; }
+.install-sheet .is-head p { margin: 2px 0 0; font-size: 15px; color: var(--ink-3); }
+.is-steps { margin: 0 0 18px; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: step; }
+.is-steps li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 16px; line-height: 1.45; }
+.is-glyph {
+  width: 44px; height: 44px; display: grid; place-items: center;
+  border-radius: 12px; background: var(--run-soft); color: var(--run);
+}
+.is-glyph .icon { width: 22px; height: 22px; }
+.is-apk { margin: 0 0 18px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--bg); font-size: 15px; line-height: 1.45; }
+.is-apk a { color: var(--run); font-weight: 700; }
+
 /* ============================== ADA, THE GUIDE ============================== */
 
 .guide-launcher {
@@ -1227,6 +1268,10 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
   body { font-size: 16px; }
   .topnav a span { display: none; }
   .topnav a { padding: 8px 10px; }
+  .topnav-install { padding: 8px 12px; }
+  .install-banner { flex-wrap: wrap; }
+  .install-banner .ib-text { flex-basis: calc(100% - 62px); }
+  .install-banner .ib-actions { width: 100%; justify-content: flex-end; }
   .hero-cta .btn { flex: 1 1 auto; }
   .breakdown { padding: 16px; }
   .bd-row { gap: 10px; }

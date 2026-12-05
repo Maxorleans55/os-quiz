@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Kernel Exam: Operating System Concepts",
+  "short_name": "Kernel Exam",
+  "description": "Self-marked operating systems exams from Operating System Concepts: 40 fill-in and 20 multiple-choice questions in an hour, with Ada, your 3D guide.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#E8ECF3",
+  "theme_color": "#E8ECF3",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["education"],
+  "icons": [
+    { "src": "img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "img/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

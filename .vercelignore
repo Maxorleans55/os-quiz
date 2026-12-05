@@ -1,0 +1,3 @@
+# not part of the website: the Android/iOS app project and CI
+native/
+.github/
