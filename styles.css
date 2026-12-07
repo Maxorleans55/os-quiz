@@ -176,15 +176,22 @@ cite { font-style: italic; }
   display: inline-flex; align-items: center; gap: 10px;
   background: none; border: 0; padding: 4px 2px; cursor: pointer;
 }
+/* The DCIT Prep mark (img/icons/mark.svg), on its 34-unit grid: three Gantt rows, each bar
+   starting later and running longer than the one below, so the plan climbs up and to the right. */
 .brand-mark {
-  display: inline-flex; gap: 2px; align-items: center;
-  width: 34px; height: 34px; padding: 0 6px;
-  background: var(--ink); border-radius: 10px;
+  position: relative; display: inline-block; flex: none;
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) 5px 5.25px / 24px 6.5px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) 5px 13.75px / 24px 6.5px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)) 5px 22.25px / 24px 6.5px no-repeat,
+    var(--ink);
 }
-.brand-mark i { display: block; height: 9px; border-radius: 2px; }
-.brand-mark i:nth-child(1) { flex: 2; background: var(--h0); filter: brightness(1.35); }
-.brand-mark i:nth-child(2) { flex: 1; background: var(--h1); filter: brightness(1.3); }
-.brand-mark i:nth-child(3) { flex: 1; background: var(--wait); }
+.brand-mark i { position: absolute; height: 6.5px; border-radius: 2px; }
+.brand-mark i:nth-child(1) { left: 6px;  width: 10px; top: 22.25px; background: #455FFF; }
+.brand-mark i:nth-child(2) { left: 9px;  width: 13px; top: 13.75px; background: #14B487; }
+.brand-mark i:nth-child(3) { left: 12px; width: 16px; top: 5.25px;  background: #E7A42A; }
 .brand:hover .brand-mark i { animation: mark-run 0.9s var(--ease-out); }
 .brand:hover .brand-mark i:nth-child(2) { animation-delay: 0.08s; }
 .brand:hover .brand-mark i:nth-child(3) { animation-delay: 0.16s; }
@@ -1491,13 +1498,15 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
 
 /* ============================ LAUNCH SCREEN ============================
    Only when DCIT Prep opens as an installed app: launch.js adds
-   html.is-launching. The mark's three bars are processes on a Gantt chart:
-   a playhead sweeps the timeline and each process runs in turn, while the
-   app's name sits underneath. Then the screen lifts onto the home page,
-   whose chart of papers draws itself the same way.
-   Geometry is the brand mark's, in its 34 px units (--u): bars 9 high at
-   x 6, 17 and 23.5; the playhead's timeline runs from x 5 to 29. One run
-   takes 1.25 s; the bars' growth is timed to the playhead's position. */
+   html.is-launching. The mark is a Gantt chart of three rows: a playhead
+   sweeps the timeline and each bar is drawn as it passes, so the plan
+   climbs up and to the right, while the app's name sits underneath. Then
+   the screen lifts onto the home page, whose chart of papers draws itself
+   the same way.
+   Geometry is the brand mark's (img/icons/mark.svg), in its 34-unit grid
+   (--u): rows 6.5 high at y 5.25, 13.75 and 22.25 with tracks from x 5 to
+   29; bars x 6–16 (bottom), 9–22 and 12–28 (top). The playhead runs x 5 → 29
+   in one 1.25 s run; each bar's growth is timed to the playhead's position. */
 
 @font-face {   /* the name waits a moment for its own type instead of flashing a stand-in */
   font-family: 'DCIT Prep Launch';
@@ -1527,18 +1536,21 @@ html.is-launching .launch {
   background: var(--ink);
   box-shadow: 0 22px 44px -26px rgba(20, 27, 52, 0.6);
 }
-.lx-slot, .lx-bar { position: absolute; top: calc(var(--u) * 12.5); height: calc(var(--u) * 9); border-radius: calc(var(--u) * 2); }
-.lx-1 { left: calc(var(--u) * 6);    width: calc(var(--u) * 9); }
-.lx-2 { left: calc(var(--u) * 17);   width: calc(var(--u) * 4.5); }
-.lx-3 { left: calc(var(--u) * 23.5); width: calc(var(--u) * 4.5); }
-.lx-slot { background: rgba(255, 255, 255, 0.07); }          /* the empty timeline */
+.lx-slot, .lx-bar { position: absolute; height: calc(var(--u) * 6.5); border-radius: calc(var(--u) * 2); }
+.lx-1 { top: calc(var(--u) * 22.25); }       /* the bottom row */
+.lx-2 { top: calc(var(--u) * 13.75); }
+.lx-3 { top: calc(var(--u) * 5.25); }        /* the top row */
+.lx-slot { left: calc(var(--u) * 5); width: calc(var(--u) * 24); background: rgba(255, 255, 255, 0.08); }   /* the empty tracks */
+.lx-bar.lx-1 { left: calc(var(--u) * 6);  width: calc(var(--u) * 10); }
+.lx-bar.lx-2 { left: calc(var(--u) * 9);  width: calc(var(--u) * 13); }
+.lx-bar.lx-3 { left: calc(var(--u) * 12); width: calc(var(--u) * 16); }
 .lx-bar { transform-origin: left center; animation: 1.25s linear -0.1375s infinite; }   /* see "each run" below */
-.lx-bar.lx-1 { background: #455FFF; animation-name: lx-p1; }  /* --h0 and --h1 brightened, as in .brand-mark */
+.lx-bar.lx-1 { background: #455FFF; animation-name: lx-p1; }  /* the mark's colours, as in .brand-mark */
 .lx-bar.lx-2 { background: #14B487; animation-name: lx-p2; }
-.lx-bar.lx-3 { background: var(--wait); animation-name: lx-p3; }
+.lx-bar.lx-3 { background: #E7A42A; animation-name: lx-p3; }
 .lx-head {
   position: absolute; left: calc(var(--u) * 5); width: calc(var(--u) * 24);
-  top: calc(var(--u) * 9.5); height: calc(var(--u) * 15);
+  top: calc(var(--u) * 3.5); height: calc(var(--u) * 27);
   opacity: 0;
   animation: lx-head 1.25s linear -0.1375s infinite;
 }
@@ -1549,7 +1561,9 @@ html.is-launching .launch {
 }
 
 /* each run: the bars clear (0–11 %), the playhead fades in, sweeps x 5 → 29
-   (18–78 %) drawing each bar as it passes, fades out, and the full mark holds.
+   (18–78 %, so x is reached at 18 + (x − 5) × 2.5 %) drawing each bar as it
+   passes, fades out, and the full mark holds. The bars overlap in time, like
+   tasks running side by side, so the playhead draws all three rows at once.
    The first run starts at 11 % (the -0.1375 s delays), on the empty timeline,
    so the mark draws itself from nothing instead of first showing still. */
 @keyframes lx-head {
@@ -1558,26 +1572,26 @@ html.is-launching .launch {
   78%       { opacity: 1; transform: translateX(100%); }
   86%, 100% { opacity: 0; transform: translateX(100%); }
 }
-@keyframes lx-p1 {
-  0%         { opacity: 1; transform: scaleX(1); }
-  10%        { opacity: 0; transform: scaleX(1); }
-  10.5%      { opacity: 0; transform: scaleX(0); }
-  11%, 20.5% { opacity: 1; transform: scaleX(0); }
-  43%, 100%  { opacity: 1; transform: scaleX(1); }
+@keyframes lx-p1 {                     /* x 6 → 16 */
+  0%           { opacity: 1; transform: scaleX(1); }
+  10%          { opacity: 0; transform: scaleX(1); }
+  10.5%        { opacity: 0; transform: scaleX(0); }
+  11%, 20.5%   { opacity: 1; transform: scaleX(0); }
+  45.5%, 100%  { opacity: 1; transform: scaleX(1); }
 }
-@keyframes lx-p2 {
-  0%         { opacity: 1; transform: scaleX(1); }
-  10%        { opacity: 0; transform: scaleX(1); }
-  10.5%      { opacity: 0; transform: scaleX(0); }
-  11%, 48%   { opacity: 1; transform: scaleX(0); }
-  59.25%, 100% { opacity: 1; transform: scaleX(1); }
+@keyframes lx-p2 {                     /* x 9 → 22 */
+  0%           { opacity: 1; transform: scaleX(1); }
+  10%          { opacity: 0; transform: scaleX(1); }
+  10.5%        { opacity: 0; transform: scaleX(0); }
+  11%, 28%     { opacity: 1; transform: scaleX(0); }
+  60.5%, 100%  { opacity: 1; transform: scaleX(1); }
 }
-@keyframes lx-p3 {
-  0%         { opacity: 1; transform: scaleX(1); }
-  10%        { opacity: 0; transform: scaleX(1); }
-  10.5%      { opacity: 0; transform: scaleX(0); }
-  11%, 64.25% { opacity: 1; transform: scaleX(0); }
-  75.5%, 100% { opacity: 1; transform: scaleX(1); }
+@keyframes lx-p3 {                     /* x 12 → 28 */
+  0%           { opacity: 1; transform: scaleX(1); }
+  10%          { opacity: 0; transform: scaleX(1); }
+  10.5%        { opacity: 0; transform: scaleX(0); }
+  11%, 35.5%   { opacity: 1; transform: scaleX(0); }
+  75.5%, 100%  { opacity: 1; transform: scaleX(1); }
 }
 
 .launch-name {
