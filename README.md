@@ -77,8 +77,8 @@ always accepted, with or without its bracketed abbreviation.
   the home screen and opens offline (the built-in papers work without a connection). The app
   invites people to install it the way their browser allows, and there are also real
   Android and iOS apps built from the same files (see below). The installed app opens with
-  a short launch screen: the logo's bars are drawn like a scheduler's Gantt chart under the
-  name DCIT Prep, then the screen lifts as the home page's own chart draws itself
+  a short launch screen: a playhead draws the logo's three Gantt bars under the name
+  DCIT Prep, then the screen lifts as the home page's own chart draws itself
 
 - **New papers from your PDF:** load the textbook once and Gemini writes a fresh
   40 + 20 paper for a built-in paper's chapters, or for any chapters you pick, every time
@@ -95,6 +95,23 @@ always accepted, with or without its bracketed abbreviation.
 - Progress saved to `localStorage`, so an unfinished paper can be resumed
 - Keyboard: `Enter` to check/continue, `←` `→` to move, `A` to `E` to pick options
 - Responsive, respects reduced motion, print-friendly, no build step
+
+## The logo
+
+The mark is a Gantt chart of three rows on navy: each bar starts later and runs longer than
+the one below it, so the plan climbs up and to the right (blue, green, then amber at the top),
+in the same colours as the app's charts. `img/icons/mark.svg` is the master; the top bar
+draws it in CSS (`.brand-mark`) so it can move, and the launch screen draws it with a
+playhead. Every icon size comes from the SVG through open-source tools from GitHub:
+
+```bash
+cd brand && npm install          # SVGO (svg/svgo) and resvg-js (yisibl/resvg-js)
+node make-icons.mjs sheet        # compare candidate marks side by side
+node make-icons.mjs build ..     # img/icons/* and native/assets/icon-*.png
+```
+
+CI then cuts the Android and iOS icons from `native/assets/` with `@capacitor/assets`
+(ionic-team/capacitor-assets). Ada's shirt keeps your own orange logo (`make_ada.py`).
 
 ## Run locally
 

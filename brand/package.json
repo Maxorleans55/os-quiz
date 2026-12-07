@@ -1,0 +1,10 @@
+{
+  "name": "dcit-prep-brand",
+  "private": true,
+  "description": "Builds DCIT Prep's mark and app icons (node make-icons.mjs build ..)",
+  "type": "module",
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "svgo": "^3.3.2"
+  }
+}
