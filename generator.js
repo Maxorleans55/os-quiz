@@ -1,5 +1,5 @@
 /* ============================================================
-   Kernel Exam — question generator
+   DCIT Prep — question generator (DCIT 301 papers from the textbook PDF)
    1. Reads the user's own PDF of Operating System Concepts in the
       browser with pdf.js, finds chapters from the running headers
       ("184 Chapter 4 Threads", "4.6 Threading Issues 183") and keeps

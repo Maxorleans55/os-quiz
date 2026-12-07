@@ -1,6 +1,6 @@
-/* Kernel Exam: the launch screen.
+/* DCIT Prep: the launch screen.
 
-   When Kernel Exam opens as an installed app (from the home screen, as a desktop app, or as the
+   When DCIT Prep opens as an installed app (from the home screen, as a desktop app, or as the
    Android and iOS builds), a short launch screen covers the page while it gets ready: the logo's
    three bars are drawn like processes on a CPU scheduler's Gantt chart, with the app's name
    underneath. When the page is ready, the run in progress finishes on the full logo and the

@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kernel Exam — Operating System Concepts</title>
-<meta name="description" content="Self-marked operating systems exams from Silberschatz, Galvin &amp; Gagne: chapters 1–3, threads and CPU scheduling. 40 fill-in and 20 multiple-choice questions in one hour.">
+<title>DCIT Prep: practice papers for DCIT courses</title>
+<meta name="description" content="Self-marked, timed practice papers for DCIT courses: DCIT 301 Operating Systems and DCIT 323 Multimedia and Web Design. A different paper every attempt.">
 <meta name="theme-color" content="#E8ECF3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kernel Exam">
+<meta name="apple-mobile-web-app-title" content="DCIT Prep">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141B34'/%3E%3Crect x='10' y='26' width='20' height='12' rx='3' fill='%233346D3'/%3E%3Crect x='32' y='26' width='10' height='12' rx='3' fill='%230F8A68'/%3E%3Crect x='44' y='26' width='10' height='12' rx='3' fill='%23C98A0B'/%3E%3C/svg%3E">
 <script src="launch.js"></script>
@@ -20,14 +20,14 @@
 </head>
 <body>
 
-<!-- Launch screen: only when Kernel Exam opens as an installed app (see launch.js) -->
+<!-- Launch screen: only when DCIT Prep opens as an installed app (see launch.js) -->
 <div class="launch" id="launch" aria-hidden="true">
   <div class="launch-mark">
     <span class="lx-slot lx-1"></span><span class="lx-slot lx-2"></span><span class="lx-slot lx-3"></span>
     <span class="lx-bar lx-1"></span><span class="lx-bar lx-2"></span><span class="lx-bar lx-3"></span>
     <span class="lx-head"></span>
   </div>
-  <p class="launch-name">Kernel Exam</p>
+  <p class="launch-name">DCIT Prep</p>
 </div>
 
 <!-- Icons: Lucide (ISC licence, https://lucide.dev), see vendor/lucide/LICENSE -->
@@ -94,9 +94,9 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="topbar">
-  <button type="button" class="brand" id="brand" aria-label="Kernel Exam, back to papers">
+  <button type="button" class="brand" id="brand" aria-label="DCIT Prep, back to papers">
     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="brand-name">Kernel Exam</span>
+    <span class="brand-name">DCIT Prep</span>
   </button>
 
   <nav class="topnav" id="topnav-home" aria-label="Sections">
@@ -115,15 +115,13 @@
 
   <!-- ============ HOME ============ -->
   <section class="screen" id="screen-home">
+    <nav class="courses" id="courses" aria-label="Courses" hidden></nav>
+
     <div class="hero">
       <div class="hero-top">
         <div class="hero-copy">
-          <h1 class="display">Revise operating systems in short bursts.</h1>
-          <p class="lede">
-            Self-marked papers from <cite>Operating System Concepts</cite>: 40 fill-in questions,
-            then 20 multiple-choice questions with two or three right answers, in one hour. Load your
-            PDF of the book and Gemini writes a new paper from any chapter whenever you want one.
-          </p>
+          <h1 class="display" id="hero-title">Revise for your DCIT courses.</h1>
+          <p class="lede" id="hero-lede">Self-marked practice papers, timed like the real exam.</p>
           <div class="hero-cta">
             <button type="button" class="btn" data-guide="tour"><svg class="icon" aria-hidden="true"><use href="#i-map"></use></svg><span class="btn-label">Take the tour with Ada</span></button>
             <a class="btn quiet" href="#papers"><svg class="icon" aria-hidden="true"><use href="#i-layers"></use></svg><span class="btn-label">See the papers</span></a>
@@ -137,19 +135,15 @@
         </figure>
       </div>
 
-      <figure class="hero-gantt" aria-label="The papers laid out on a chapter timeline">
+      <figure class="hero-gantt" aria-label="The papers laid out on a timeline of the course">
         <div class="gantt" id="hero-gantt"></div>
         <div class="gantt-axis" id="hero-axis" aria-hidden="true"></div>
-        <figcaption>Chapters covered, read like a Gantt chart. Pick a burst to jump to its paper.</figcaption>
+        <figcaption id="gantt-caption">Pick a burst to jump to its paper.</figcaption>
       </figure>
     </div>
 
     <div class="controls" role="group" aria-label="Attempt settings">
-      <dl class="format">
-        <div><dt>Section A</dt><dd>40 fill in the blank</dd></div>
-        <div><dt>Section B</dt><dd>20 multiple choice, two or three answers each</dd></div>
-        <div><dt>Time</dt><dd>1 hour, marked automatically when it runs out</dd></div>
-      </dl>
+      <dl class="format" id="format"></dl>
 
       <label class="switch">
         <input type="checkbox" id="opt-study">
@@ -237,10 +231,7 @@
       <div id="history-list"></div>
     </section>
 
-    <footer class="colophon">
-      Questions follow Silberschatz, Galvin &amp; Gagne, <cite>Operating System Concepts</cite>, 9th edition.
-      Progress and past attempts stay in this browser.
-    </footer>
+    <footer class="colophon" id="colophon"></footer>
   </section>
 
   <!-- ============ QUIZ ============ -->
@@ -286,8 +277,8 @@
         </form>
 
         <fieldset class="answer options" id="multi-form" hidden>
-          <legend class="sr-only">Select all correct options</legend>
-          <p class="opt-hint">Select every correct option. Two or three are right.</p>
+          <legend class="sr-only" id="opt-legend">Select all correct options</legend>
+          <p class="opt-hint" id="opt-hint">Select every correct option. Two or three are right.</p>
           <div id="multi-list"></div>
         </fieldset>
 
@@ -303,7 +294,7 @@
       </div>
     </nav>
 
-    <p class="kbd-hint">Press Enter to <span id="hint-action">continue</span>. Use the arrow keys to move between questions.</p>
+    <p class="kbd-hint">Press Enter to <span id="hint-action">continue</span>. Use the arrow keys to move between questions<span id="hint-keys">, and A to E to pick options</span>.</p>
   </section>
 
   <!-- ============ RESULT ============ -->
@@ -389,6 +380,8 @@
 </noscript>
 
 <script src="data.js"></script>
+<script src="data-dcit323.js"></script>
+<script src="courses.js"></script>
 <script src="generator.js"></script>
 <script src="app.js"></script>
 <script src="install.js"></script>

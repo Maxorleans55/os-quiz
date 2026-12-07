@@ -16,7 +16,7 @@
      hair and skirt swing on the model's spring bones
    Model: pixiv VRM1_Constraint_Twist_Sample (VRM 1.0 licence:
    redistribution and modification allowed, credit unnecessary),
-   recoloured for Kernel Exam. three.js + three-vrm: MIT.
+   recoloured for DCIT Prep. three.js + three-vrm: MIT.
    ============================================================ */
 import * as T from './vendor/guide/three-vrm.bundle.js';
 

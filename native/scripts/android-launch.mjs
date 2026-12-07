@@ -1,7 +1,7 @@
 // Android's own startup screen, made plain: the launch screen's colour and no app icon.
 //
 // Since Android 12 the system draws a startup screen for every app, by default the app icon on a
-// background colour, until the app shows its first frame. Kernel Exam has its own animated launch
+// background colour, until the app shows its first frame. DCIT Prep has its own animated launch
 // screen (launch.js), so the system's version stays plain and opening the app goes straight into
 // the animation. Below Android 12 the same theme gives a plain window as well.
 //
@@ -13,7 +13,7 @@ import { join } from 'node:path';
 const COLOUR = '#FFE8ECF3';     // --bg in styles.css: the launch screen's background
 
 const theme = (v31) => `    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <!-- Kernel Exam: a plain startup screen, no icon (scripts/android-launch.mjs) -->
+        <!-- DCIT Prep: a plain startup screen, no icon (scripts/android-launch.mjs) -->
         <item name="windowSplashScreenBackground">@color/kernel_launch_background</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/kernel_launch_blank</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>${v31 ? `
