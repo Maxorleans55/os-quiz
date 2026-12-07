@@ -1,4 +1,4 @@
-/* Kernel Exam service worker: once visited, the app opens without a connection.
+/* DCIT Prep service worker: once visited, the app opens without a connection.
    - the installed app (opened at start_url, ./?source=app): the page and everything it loads come
      from the saved copy at once, so the launch screen shows straight away instead of waiting on
      the network (the browser shows the app icon until then). The saved copy is checked in the
@@ -9,8 +9,8 @@
    - pictures, icons, fonts, the 3D model, Ada's motions and pdf.js: saved on first use, served
      from the cache and refreshed in the background
    - anything from other sites (Gemini) is left to the browser as usual */
-const CACHE = 'kernel-exam-v5';
-const SHELL = ['./', 'launch.js', 'styles.css', 'app.js', 'data.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js',
+const CACHE = 'kernel-exam-v6';     // the kernel-exam- prefix predates the DCIT Prep name; kept so old caches are cleared
+const SHELL = ['./', 'launch.js', 'styles.css', 'app.js', 'data.js', 'data-dcit323.js', 'courses.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js',
   'manifest.webmanifest', 'img/icons/icon-192.png', 'img/icons/apple-touch-icon.png', 'img/ada-avatar.webp', 'img/ada-hero.webp',
   'vendor/fonts/bricolage-grotesque-latin-opsz-normal.woff2', 'vendor/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2',
   'vendor/fonts/atkinson-hyperlegible-next-latin-500-normal.woff2', 'vendor/fonts/atkinson-hyperlegible-next-latin-700-normal.woff2',

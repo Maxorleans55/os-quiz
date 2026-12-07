@@ -1,5 +1,5 @@
 /* ============================================================
-   Kernel Exam — visual system
+   DCIT Prep — visual system
    Theme: a CPU scheduler. Papers are bursts on a Gantt chart;
    questions are slices coloured by process state.
    ============================================================ */
@@ -307,6 +307,42 @@ main {
 .btn .icon { width: 1.1em; height: 1.1em; }
 .btn-label { min-width: 0; }
 a.btn { text-decoration: none; }
+
+/* ============================== HOME: COURSES ==============================
+   One tab per DCIT course. The chosen one is filled like the chart below it;
+   an upcoming exam shows as an amber tag. */
+
+.courses {
+  display: flex; flex-wrap: wrap; gap: 10px;
+  margin: 28px 0 -12px;
+}
+.course {
+  flex: 0 1 300px; min-width: 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; align-content: start;
+  column-gap: 12px; row-gap: 2px;
+  padding: 12px 16px 13px;
+  border: 0; border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s var(--ease-out);
+}
+.course:hover { transform: translateY(-1px); }
+.course:active { transform: scale(0.99); }
+.course-code { font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.15; }
+.course-name { grid-column: 1 / -1; font-size: 15px; line-height: 1.3; color: var(--ink-3); }
+.course-exam {
+  grid-row: 1; grid-column: 2;
+  font-size: 13px; font-weight: 700; white-space: nowrap;
+  padding: 2px 9px; border-radius: 999px;
+  background: var(--wait-soft); color: #7A5206;
+}
+.course.is-on { background: var(--ink); color: #fff; box-shadow: inset 0 -4px 0 var(--run), var(--shadow-card); cursor: default; }
+.course.is-on:hover { transform: none; }
+.course.is-on .course-name { color: #B9C2DE; }
+.course.is-on .course-exam { background: rgba(242, 163, 60, 0.18); color: #F7C873; }
 
 /* ============================== HOME: HERO ============================== */
 
@@ -925,6 +961,16 @@ body.is-study .legend-study { display: inline-flex !important; }
 .opt.is-wrong { background: var(--bad-soft); box-shadow: inset 0 0 0 1.5px var(--bad); }
 .opt.is-wrong input ~ .box { background: var(--bad); border-color: var(--bad); }
 
+/* one right option: a round radio with a dot */
+.box.is-radio { border-radius: 50%; }
+.box.is-radio circle {
+  fill: #fff; stroke: none;
+  transform: scale(0); transform-box: fill-box; transform-origin: center;
+  transition: transform 0.25s var(--ease-spring);
+}
+.opt input:checked ~ .box.is-radio circle { transform: scale(1); }
+.opt.is-missing:has(.is-radio) .opt-text::after { content: " (the right answer)"; }
+
 .feedback {
   margin-top: 24px;
   padding: 18px 22px;
@@ -1368,6 +1414,10 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
 
 /* ============================== RESPONSIVE ============================== */
 
+@media (max-width: 400px) {
+  .topnav-install span { display: none; }
+}
+
 @media (max-width: 900px) {
   .paper { grid-template-columns: minmax(0, 1fr); padding: 24px 22px 24px 30px; }
   .paper-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
@@ -1407,11 +1457,17 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
   .gen-body { padding: 0 16px 18px; }
   .topbar { padding: 10px 16px; gap: 12px; }
   .topnav a { padding: 6px 10px; font-size: 15px; }
-  .brand-name { display: none; }
+  .brand-name { font-size: 17px; white-space: nowrap; }
+  body[data-screen="quiz"] .brand-name { display: none; }      /* room for the clock */
   main { padding: 4px 16px 72px; }
   .hero { padding: 28px 0 28px; }
   .lede { font-size: 17px; }
   .gantt { height: 108px; }
+  .courses { margin: 18px 0 -10px; gap: 8px; }
+  .course { flex: 1 1 0; padding: 10px 12px 11px; }
+  .course-code { font-size: 17px; }
+  .course-name { font-size: 14px; }
+  .course-exam { grid-row: 3; grid-column: 1 / -1; justify-self: start; margin-top: 6px; }
   .burst { padding: 8px 8px; }
   .burst-title, .burst-sub { display: none; }
   .burst-short { display: block; }
@@ -1434,7 +1490,7 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
 }
 
 /* ============================ LAUNCH SCREEN ============================
-   Only when Kernel Exam opens as an installed app: launch.js adds
+   Only when DCIT Prep opens as an installed app: launch.js adds
    html.is-launching. The mark's three bars are processes on a Gantt chart:
    a playhead sweeps the timeline and each process runs in turn, while the
    app's name sits underneath. Then the screen lifts onto the home page,
@@ -1444,7 +1500,7 @@ body.ada-here .hero-ada { opacity: 0; transform: translateX(28px); pointer-event
    takes 1.25 s; the bars' growth is timed to the playhead's position. */
 
 @font-face {   /* the name waits a moment for its own type instead of flashing a stand-in */
-  font-family: 'Kernel Exam Launch';
+  font-family: 'DCIT Prep Launch';
   font-style: normal; font-weight: 200 800; font-display: block;
   src: url(vendor/fonts/bricolage-grotesque-latin-opsz-normal.woff2) format('woff2');
   unicode-range: U+0020-007E;
@@ -1526,7 +1582,7 @@ html.is-launching .launch {
 
 .launch-name {
   margin: 0;
-  font-family: 'Kernel Exam Launch', var(--display);
+  font-family: 'DCIT Prep Launch', var(--display);
   font-weight: 700; font-size: 27px; line-height: 1; letter-spacing: -0.012em;
   color: var(--ink);
 }

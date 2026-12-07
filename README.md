@@ -1,7 +1,43 @@
-# Kernel Exam
+# DCIT Prep
 
-A self-marking exam site for operating systems, built from Silberschatz, Galvin & Gagne's
-*Operating System Concepts* (9th edition).
+Self-marking practice papers for DCIT courses, one app for all of them. Tabs at the top of the
+home page switch course, and each course keeps its own papers, exam format, scope and past
+attempts (`courses.js` lists the courses; add a course there with a question bank file).
+
+| Course | Questions | Papers |
+|---|---|---|
+| DCIT 301 Operating Systems | `data.js`, from Silberschatz, Galvin & Gagne's *Operating System Concepts* (9th edition) | 40 fill-in + 20 multiple choice (two or three right answers) in an hour |
+| DCIT 323 Multimedia and Web Design | `data-dcit323.js`, 422 questions written from the lecture slides for weeks 1–5 | 50 multiple choice (one right answer) in an hour, like the IA |
+
+A new visitor starts on the course whose exam comes first (DCIT 323's IA on 8 December 2026,
+shown as an "IA tomorrow" or "IA today" tag that follows the date); after that the app opens
+on the course last used. `?course=dcit301` or `?course=dcit323` opens a course directly.
+
+## DCIT 323 Multimedia and Web Design
+
+The IA covers lecture weeks 1–5 as 50 multiple-choice questions in an hour.
+
+| Paper | What it draws | Time |
+|---|---|---|
+| IA practice paper (the combined test) | 50 questions, ten from each week, mixed | 60 minutes |
+| Your own test | Tick any weeks: 50 questions shared out equally over them | 60 minutes |
+| Week 1 to Week 5 tests | 20 questions from that week | 24 minutes |
+
+| Week | Lecture | Questions |
+|---|---|---|
+| 1 | Introduction to Multimedia and Web Technologies | 84 |
+| 2 | Git and JavaScript Essentials | 95 |
+| 3 | Introduction to TypeScript | 67 |
+| 4 | Node.js and npm | 85 |
+| 5 | Building an API with Node.js | 91 |
+
+Every question has one right option and a note explaining the answer. Options are shuffled
+every attempt, and the least-seen questions are drawn first (counted across all DCIT 323
+papers), so repeated attempts work through the whole bank. Questions have permanent ids
+(`w2-17`): add new ones with new ids and saved attempts keep working. The A to E keys pick an
+option.
+
+## DCIT 301 Operating Systems
 
 Three built-in papers, each laid out like a real exam, plus new papers generated from your
 own PDF of the book for any chapter (see below):
@@ -37,12 +73,12 @@ always accepted, with or without its bracketed abbreviation.
   a paper, and after every paper she walks back in to congratulate you and suggest what to
   do next, based on your score, your strongest section and your previous attempt
 
-- **Install it as an app:** on Android, iPhone, iPad and computers Kernel Exam installs to
+- **Install it as an app:** on Android, iPhone, iPad and computers DCIT Prep installs to
   the home screen and opens offline (the built-in papers work without a connection). The app
   invites people to install it the way their browser allows, and there are also real
   Android and iOS apps built from the same files (see below). The installed app opens with
   a short launch screen: the logo's bars are drawn like a scheduler's Gantt chart under the
-  name Kernel Exam, then the screen lifts as the home page's own chart draws itself
+  name DCIT Prep, then the screen lifts as the home page's own chart draws itself
 
 - **New papers from your PDF:** load the textbook once and Gemini writes a fresh
   40 + 20 paper for a built-in paper's chapters, or for any chapters you pick, every time
@@ -53,11 +89,11 @@ always accepted, with or without its bracketed abbreviation.
 - One-hour countdown (pro rata for a single section), with a warning at five minutes
 - Exam mode (marked at the end) or instant-feedback mode
 - A Gantt-chart strip of every question: click any slice to go back to it
-- Results with a breakdown by section and chapter, and every answer visible in the review
-- Past attempts are saved in the browser and can be reopened in full
+- Results with a breakdown by section and chapter (or by week), and every answer visible in the review
+- Past attempts are saved in the browser, per course, and can be reopened in full
 - Retry only the questions you missed
 - Progress saved to `localStorage`, so an unfinished paper can be resumed
-- Keyboard: `Enter` to check/continue, `←` `→` to move
+- Keyboard: `Enter` to check/continue, `←` `→` to move, `A` to `E` to pick options
 - Responsive, respects reduced motion, print-friendly, no build step
 
 ## Run locally
@@ -141,7 +177,7 @@ Notes:
 
 ## Install it as an app
 
-Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install.js`):
+DCIT Prep is an installable web app (`manifest.webmanifest`, `sw.js`, `install.js`):
 
 - **Android (Chrome, Edge, Samsung Internet) and computers (Chrome, Edge):** a banner on the
   papers page and an **Install app** button in the top bar open the browser's own install
@@ -168,7 +204,7 @@ Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install
   the page and its files from the saved copy at once, so the launch screen shows straight away
   even on a slow connection. In the background it checks every saved file; when a new version
   is out, it saves the whole set together (never a mix of old and new) and the app says
-  "Kernel Exam has been updated. Close and reopen it to get the new version." A copy installed
+  "DCIT Prep has been updated. Close and reopen it to get the new version." A copy installed
   before this change picks it up when Chrome next updates the app, or straight away if you
   reinstall it.
 - In a browser tab the service worker keeps the website working offline: pages, scripts and
@@ -188,20 +224,20 @@ Kernel Exam is an installable web app (`manifest.webmanifest`, `sw.js`, `install
 cd native
 npm install
 npm run android       # open the Android project in Android Studio (run it on a phone or emulator)
-npm run android:apk   # build an installable APK: native/dist/kernel-exam.apk
+npm run android:apk   # build an installable APK: native/dist/dcit-prep.apk
 npm run ios           # macOS only: open the iOS project in Xcode
 npm run ios:check     # macOS only: build for the iOS Simulator without signing
 ```
 
 You need Node 22 or newer; for Android, Android Studio (it brings JDK 21 and the Android
 SDK); for iOS, a Mac with Xcode. The `android/` and `ios/` projects are generated the first
-time (with the Kernel Exam icon and plain splash screens from `native/assets/`, and Android's
+time (with the DCIT Prep icon and plain splash screens from `native/assets/`, and Android's
 startup screen made plain by `scripts/android-launch.mjs`); commit them if you start changing
 native code.
 
 - **GitHub Actions** (`.github/workflows/apps.yml`) builds the APK on every pull request and
   push to `main`, and on `main` publishes it at
-  <https://github.com/Maxorleans55/os-quiz/releases/download/android/kernel-exam.apk>, the
+  <https://github.com/Maxorleans55/os-quiz/releases/download/android/dcit-prep.apk>, the
   link the install steps offer on Android. It also checks that the iOS app builds.
 - The APK is a debug build, fine for installing directly on a phone. For Google Play, create
   a release keystore and build a signed bundle in Android Studio (Build > Generate Signed
@@ -209,7 +245,7 @@ native code.
 - iPhones only install apps signed by Apple: in Xcode, choose your team under Signing &
   Capabilities to run it on your own iPhone, or join the Apple Developer Program for
   TestFlight and the App Store. Until then the Add to Home Screen app is the way to put
-  Kernel Exam on an iPhone.
+  DCIT Prep on an iPhone.
 
 ## Deploy to Vercel
 

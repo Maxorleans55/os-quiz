@@ -1,6 +1,6 @@
-// Build Kernel Exam's Android and iOS apps from the website with Capacitor.
+// Build DCIT Prep's Android and iOS apps from the website with Capacitor.
 //   node scripts/native.mjs android open    copy the site, then open the project in Android Studio
-//   node scripts/native.mjs android apk     build an installable debug APK: dist/kernel-exam.apk
+//   node scripts/native.mjs android apk     build an installable debug APK: dist/dcit-prep.apk
 //   node scripts/native.mjs ios open        copy the site, then open the project in Xcode (macOS)
 //   node scripts/native.mjs ios build       build for the iOS Simulator without signing (checks it compiles)
 // The android/ and ios/ projects are generated the first time and can then be opened and changed.
@@ -28,7 +28,7 @@ copyWeb();
 if (!existsSync(platform)) {
   run(platform === 'ios' ? 'npx cap add ios --packagemanager SPM' : 'npx cap add android');
 }
-// app icons from assets/ (Kernel Exam's three bars). The splash images are plain, in the launch
+// app icons from assets/ (DCIT Prep's mark). The splash images are plain, in the launch
 // screen's colour (light in dark mode too, like the app): opening the app goes straight into the
 // animated launch screen (launch.js) rather than showing a still logo first.
 run(`npx capacitor-assets generate --${platform} --iconBackgroundColor "#141B34" --iconBackgroundColorDark "#141B34" --splashBackgroundColor "#E8ECF3" --splashBackgroundColorDark "#E8ECF3"`);
@@ -42,8 +42,8 @@ if (action === 'open') {
   const gradlew = process.platform === 'win32' ? 'gradlew.bat' : './gradlew';
   run(`${gradlew} assembleDebug`, join(root, 'android'));
   mkdirSync('dist', { recursive: true });
-  copyFileSync(join('android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'), join('dist', 'kernel-exam.apk'));
-  console.log('\nBuilt native/dist/kernel-exam.apk');
+  copyFileSync(join('android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'), join('dist', 'dcit-prep.apk'));
+  console.log('\nBuilt native/dist/dcit-prep.apk');
 } else if (platform === 'ios' && action === 'build') {
   const project = existsSync(join('ios', 'App', 'App.xcworkspace')) ? '-workspace ios/App/App.xcworkspace' : '-project ios/App/App.xcodeproj';
   run(`xcodebuild ${project} -scheme App -configuration Debug -sdk iphonesimulator -destination "generic/platform=iOS Simulator" CODE_SIGNING_ALLOWED=NO build`);

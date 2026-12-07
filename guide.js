@@ -1,5 +1,5 @@
 /* ============================================================
-   Ada — the 3D guide for Kernel Exam
+   Ada — the 3D guide for DCIT Prep
    - a full-length 3D character who walks in along the bottom of
      the page, walks over to each thing she explains and points
      at it, then walks off again when you close her
@@ -39,57 +39,104 @@ const screen = () => document.body.getAttribute('data-screen') || 'home';
 
 /* ---------------- what Ada knows ---------------- */
 
+// The course on screen, from the app (DCIT 301 or DCIT 323)
+const course = () => (app() && app().course && app().course()) || { id: 'dcit301', code: 'DCIT 301', name: 'Operating Systems' };
+const is323 = () => course().id === 'dcit323';
+
+// An entry with course: '...' only answers on that course; a function a(c) answers for the course c.
 const KB = [
   { keys: ['hello', 'hi', 'hey', 'who are you', 'your name', 'ada', 'good morning', 'good evening'],
-    a: "Hi! I'm Ada, your guide to Kernel Exam. Ask me how the papers work, how to get a free Gemini key, or how marking works.", g: 'wave' },
-  { keys: ['what is this', 'what can', 'app do', 'kernel exam', 'how does this work', 'how does it work', 'use this app', 'help', 'what do i do'],
-    a: 'Kernel Exam is practice exams for Operating System Concepts. Each paper has 40 fill-in and 20 multiple-choice questions in an hour. With your PDF and a free Gemini key, you can generate a fresh paper from any chapter whenever you like.', g: 'explain' },
-  { keys: ['how many questions', 'format', 'sections', 'section a', 'section b', 'multiple choice', 'fill in', 'fill-in', 'two or three'],
-    a: 'Every paper has Section A, 40 fill-in-the-blank questions, then Section B, 20 multiple-choice questions. Each multiple-choice question has two or three correct options, and you need all of them for the mark.', g: 'explain' },
-  { keys: ['time', 'timer', 'hour', 'minutes', 'clock', 'time up', 'runs out', 'countdown'],
-    a: 'A full paper gives you one hour; one section alone gives you less. The clock turns red with five minutes left, and at zero the paper is marked automatically.', g: 'explain' },
-  { keys: ['start', 'begin', 'take a paper', 'take the exam', 'practice', 'practise', 'first paper'],
-    a: 'Pick a paper and press Start the paper, or Generate a new paper once your PDF and key are set up.', g: 'pointDown', show: '#papers' },
+    a: (c) => "Hi! I'm Ada, your guide to DCIT Prep. You're on " + c.code + ' ' + c.name + '. Ask me how the papers work, how marking works, or how to switch course.', g: 'wave' },
+  { keys: ['what is this', 'what can', 'app do', 'dcit prep', 'kernel exam', 'how does this work', 'how does it work', 'use this app', 'help', 'what do i do'],
+    a: (c) => c.id === 'dcit323'
+      ? 'DCIT Prep gives you timed, self-marked practice papers for your DCIT courses. For DCIT 323 the IA practice paper has 50 multiple-choice questions from lecture weeks 1 to 5 in an hour, and every attempt is a different mix.'
+      : 'DCIT Prep gives you timed, self-marked practice papers for your DCIT courses. For DCIT 301 each paper has 40 fill-in and 20 multiple-choice questions in an hour, and with your PDF and a free Gemini key you can generate a fresh paper from any chapter.',
+    g: 'explain' },
+  { keys: ['course', 'courses', 'switch course', 'change course', 'other course', 'dcit 301', 'dcit301', 'dcit 323', 'dcit323', 'operating systems', 'web design', 'multimedia'],
+    a: (c) => 'The tabs at the top of the page are your courses: DCIT 301 Operating Systems and DCIT 323 Multimedia and Web Design. You are on ' + c.code + '. Each course keeps its own papers and past attempts.',
+    g: 'pointUp', show: '#courses' },
+  { keys: ['how many questions', 'format', 'sections', 'section a', 'section b', 'multiple choice', 'fill in', 'fill-in', 'two or three', 'one answer'],
+    a: (c) => c.id === 'dcit323'
+      ? 'The IA practice paper has 50 multiple-choice questions, ten from each lecture week, and each has exactly one right option. Each week also has its own 20-question test.'
+      : 'Every paper has Section A, 40 fill-in-the-blank questions, then Section B, 20 multiple-choice questions. Each multiple-choice question has two or three correct options, and you need all of them for the mark.',
+    g: 'explain' },
+  { keys: ['time', 'timer', 'hour', 'minutes', 'clock', 'time up', 'runs out', 'countdown', 'how long'],
+    a: (c) => c.id === 'dcit323'
+      ? 'The IA practice paper gives you one hour for 50 questions, and a week test 24 minutes for 20. The clock turns red with five minutes left, and at zero the paper is marked automatically.'
+      : 'A full paper gives you one hour; one section alone gives you less. The clock turns red with five minutes left, and at zero the paper is marked automatically.',
+    g: 'explain' },
+  { keys: ['ia', 'interim', 'interim assessment', 'combined', 'combined test', 'all weeks', 'whole scope', 'ia paper', 'practice paper'],
+    a: 'The IA practice paper is the combined test: 50 questions from lecture weeks 1 to 5, ten from each week, mixed together, in one hour. Questions you have seen least come first, so each attempt is different.',
+    g: 'pointDown', show: '#paper-dcit323-ia', course: 'dcit323' },
+  { keys: ['week', 'weeks', 'week test', 'one week', 'single week', 'pick weeks', 'choose weeks', 'your own test', 'specific week', 'week 1', 'week 2', 'week 3', 'week 4', 'week 5'],
+    a: 'Every lecture week has its own 20-question test, in 24 minutes. To mix just some weeks, tick them on the Your own test card: you get 50 questions in an hour, shared out over those weeks.',
+    g: 'pointDown', show: '#paper-dcit323-pick', course: 'dcit323' },
+  { keys: ['slides', 'lecture', 'lecturer', 'where questions', 'where do the questions', 'source', 'dr soli'],
+    a: 'The DCIT 323 questions were written from the lecture slides for weeks 1 to 5: the web and HTTP, Git and JavaScript, TypeScript, Node.js and npm, and building an API. Each answer comes with a short note.',
+    g: 'explain', course: 'dcit323' },
+  { keys: ['start', 'begin', 'take a paper', 'take the exam', 'take a test', 'practice', 'practise', 'first paper'],
+    a: (c) => c.id === 'dcit323'
+      ? 'Press Start the paper on the IA practice paper for the full IA, or start a week test or Your own test below it.'
+      : 'Pick a paper and press Start the paper, or Generate a new paper once your PDF and key are set up.',
+    g: 'pointDown', show: '#papers' },
   { keys: ['mark', 'marked', 'marking', 'grading', 'score', 'spelling', 'capital', 'correct answer', 'accepted', 'typo'],
-    a: 'Fill-in answers ignore capital letters, punctuation, hyphens and spaces, so CPU-bound and cpu bound both count. For multiple choice, tick every correct option and nothing else.', g: 'explain' },
+    a: (c) => c.id === 'dcit323'
+      ? 'Each question has one right option. Pick it, by tapping or with the keys A to D, and you get the mark. You can change your answer until the paper is marked.'
+      : 'Fill-in answers ignore capital letters, punctuation, hyphens and spaces, so CPU-bound and cpu bound both count. For multiple choice, tick every correct option and nothing else.',
+    g: 'explain' },
   { keys: ['instant feedback', 'feedback', 'check each', 'check answer', 'study mode', 'check as i go'],
     a: 'Turn on Instant feedback before you start and you can check each answer as you go. Otherwise the whole paper is marked at the end, like a real exam.', g: 'pointUp', show: '.switch' },
   { keys: ['generate', 'new questions', 'new paper', 'fresh', 'different questions', 'same questions', 'more questions'],
-    a: 'Press Generate a new paper. Gemini reads the chapter from your PDF and writes 40 fill-in and 20 multiple-choice questions, and every one is checked before you see it. It takes one to three minutes.', g: 'explain', show: '.gen-btn' },
+    a: 'Press Generate a new paper. Gemini reads the chapter from your PDF and writes 40 fill-in and 20 multiple-choice questions, and every one is checked before you see it. It takes one to three minutes.', g: 'explain', show: '.gen-btn', course: 'dcit301' },
+  { keys: ['generate', 'new questions', 'new paper', 'fresh', 'different questions', 'same questions', 'more questions', 'repeat'],
+    a: 'You never need to generate for DCIT 323: the bank has over 400 questions from the slides, and every attempt draws a new mix, the ones you have seen least first.', g: 'explain', course: 'dcit323' },
+  { keys: ['key', 'api key', 'gemini', 'gemini key', 'need a key', 'need a gemini key', 'need key'],
+    a: 'You don’t need a key for DCIT 323: every paper comes from the built-in bank. A free Gemini key only lets me answer any question you type, and lets DCIT 301 write papers from the textbook.',
+    g: 'explain', course: 'dcit323', action: { label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' } },
   { keys: ['key', 'api key', 'gemini', 'google ai studio', 'ai studio', 'get a key', 'create key', 'create a key', 'api', 'google studio'],
-    a: "A Gemini key is free. Tap Open Google AI Studio, sign in with your Google account, press Create API key and copy it. Then paste it in the setup panel and press Save key.", g: 'pointUp',
+    a: "A Gemini key is free. Tap Open Google AI Studio, sign in with your Google account, press Create API key and copy it. Then paste it in the DCIT 301 setup panel and press Save key. With a key I can answer almost any question.", g: 'pointUp',
     action: { label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' }, show: '#step-key' },
   { keys: ['key safe', 'store my key', 'where is my key', 'share my key', 'remove key', 'delete key', 'is my key'],
-    a: 'Your key is saved only in this browser and is sent only to Google. Remove it any time with Remove key in the setup panel.', g: 'nod' },
+    a: 'Your key is saved only in this browser and is sent only to Google. Remove it any time with Remove key in the DCIT 301 setup panel.', g: 'nod' },
   { keys: ['free', 'cost', 'pay', 'money', 'price', 'quota', 'limit', 'daily', 'how much'],
-    a: "The free Gemini tier is enough. Each paper uses two to four requests. If you reach the daily limit, it resets at midnight Pacific time, or you can choose another model.", g: 'explain' },
+    a: (c) => c.id === 'dcit323'
+      ? 'DCIT Prep is free, and the DCIT 323 papers need no key at all.'
+      : "The free Gemini tier is enough. Each paper uses two to four requests. If you reach the daily limit, it resets at midnight Pacific time, or you can choose another model.",
+    g: 'explain' },
   { keys: ['pdf', 'textbook', 'book', 'load', 'upload', 'file', 'chapters found', 'silberschatz'],
-    a: "Open New questions from your textbook and choose your PDF of Operating System Concepts. I read it right in your browser, it's never uploaded, and I find every chapter by myself.", g: 'pointUp', show: '#step-book' },
+    a: "Open New questions from your textbook and choose your PDF of Operating System Concepts. I read it right in your browser, it's never uploaded, and I find every chapter by myself.", g: 'pointUp', show: '#step-book', course: 'dcit301' },
   { keys: ['privacy', 'private', 'uploaded', 'my data', 'stored', 'data', 'safe'],
-    a: "Everything stays in this browser: your PDF's chapter text, your key, your papers and your history. Only the chapter text you generate from is sent to Gemini.", g: 'nod' },
+    a: "Everything stays in this browser: your answers, your history, and for DCIT 301 your PDF's chapter text and your key. Only the chapter text you generate from is sent to Gemini.", g: 'nod' },
   { keys: ['scope', 'exam scope', 'change scope', 'ta alex', 'alex', 'which chapters', 'what chapters', 'chapters for the exam',
       'on the exam', 'in the exam', 'examinable', 'syllabus', 'exam cover', 'covered in class', 'add chapter', 'remove chapter'],
     a: "TA Alex said in class that the exam covers chapters 1 to 4 and 6, so that's the scope here. You can change it with Change scope above the papers, for example to practise chapter 5, but anything outside TA Alex's scope may not come up in the exam.",
-    g: 'explain', show: '#scope-bar',
+    g: 'explain', show: '#scope-bar', course: 'dcit301',
     action: { label: 'Change scope', icon: 'settings-2', run: () => { if (window.KernelApp && window.KernelApp.scope) window.KernelApp.scope(); } } },
+  { keys: ['scope', 'exam scope', 'what is on the ia', 'on the ia', 'in the ia', 'examinable', 'syllabus', 'exam cover', 'which weeks', 'what weeks',
+      'which chapters', 'what chapters', 'on the exam', 'in the exam', 'topics', 'what to study', 'what to read'],
+    a: 'The DCIT 323 IA covers lecture weeks 1 to 5, as 50 multiple-choice questions in an hour. The IA practice paper follows that: ten questions from each week.',
+    g: 'explain', show: '#scope-bar', course: 'dcit323' },
   { keys: ['chapter', 'any chapter', 'other chapter', 'custom', 'your own paper', 'deadlock', 'memory', 'pick chapters'],
-    a: 'Use the Your own paper card: tick up to four chapters from your PDF and press Generate. You get a full 40 plus 20 paper on just those chapters.', g: 'pointDown', show: '#paper-custom' },
+    a: 'Use the Your own paper card: tick up to four chapters from your PDF and press Generate. You get a full 40 plus 20 paper on just those chapters.', g: 'pointDown', show: '#paper-custom', course: 'dcit301' },
   { keys: ['history', 'past attempts', 'previous', 'old papers', 'review', 'revisit', 'go back', 'solved'],
-    a: 'Every finished paper is saved under Past attempts with all your answers. Open one to review it, take it again, or retry only the questions you missed.', g: 'pointDown', show: '#history' },
+    a: 'Every finished paper is saved under Past attempts with all your answers. Open one to review it, take it again, or retry only the questions you missed. Each course keeps its own list.', g: 'pointDown', show: '#history' },
   { keys: ['retry', 'missed', 'mistakes', 'wrong ones', 'again', 'redo'],
-    a: 'On the results page, press Retry the ones I missed for a short paper of just the questions you got wrong. Take the paper again repeats the whole paper in a new order.', g: 'explain' },
+    a: 'On the results page, press Retry the ones I missed for a short paper of just the questions you got wrong. Take the paper again gives you a fresh paper.', g: 'explain' },
   { keys: ['resume', 'leave', 'pause', 'continue', 'unfinished', 'close the tab', 'save and leave'],
     a: 'Press Save and leave at the top to pause. Your answers and the clock are saved, and the paper shows Resume when you come back.', g: 'nod' },
-  { keys: ['jump', 'strip', 'slice', 'navigate', 'previous question', 'skip', 'arrow'],
-    a: 'The strip above each question is your whole paper, one slice per question. Tap any slice to jump to it, or use the left and right arrow keys.', g: 'explain' },
+  { keys: ['jump', 'strip', 'slice', 'navigate', 'previous question', 'skip', 'arrow', 'keyboard', 'shortcut'],
+    a: 'The strip above each question is your whole paper, one slice per question. Tap any slice to jump to it, or use the arrow keys. On a keyboard, A to E picks an option.', g: 'explain' },
   { keys: ['accurate', 'wrong answer', 'mistake in', 'trust', 'reliable', 'error in question', 'incorrect question'],
-    a: "Gemini writes the questions and I check them automatically: every answer must appear in the chapter, and the format must be right. If one looks off, its note gives the section, so check the book there.", g: 'think' },
-  { keys: ['slow', 'taking long', 'stuck', 'loading', 'waiting', 'how long'],
-    a: 'Generating usually takes one to three minutes because Gemini writes 60 questions. If Gemini asks us to slow down, I wait and retry by myself. You can press Stop at any time.', g: 'think' },
+    a: (c) => c.id === 'dcit323'
+      ? 'Every DCIT 323 question was written from the lecture slides, and its note explains the answer. If one looks off, check that week’s slides and trust them.'
+      : "Gemini writes the questions and I check them automatically: every answer must appear in the chapter, and the format must be right. If one looks off, its note gives the section, so check the book there.",
+    g: 'think' },
+  { keys: ['slow', 'taking long', 'stuck', 'loading', 'waiting'],
+    a: 'Generating usually takes one to three minutes because Gemini writes 60 questions. If Gemini asks us to slow down, I wait and retry by myself. You can press Stop at any time.', g: 'think', course: 'dcit301' },
   { keys: ['error', 'failed', 'not working', 'could not', 'problem', 'broken', 'doesnt work', "doesn't work"],
     a: "When a paper can't be made, the message says why. A rejected key means copying it again from AI Studio, and a network error means checking your connection. The built-in questions always work.", g: 'shrug' },
   { keys: ['localhost', 'npx', 'serve', 'run locally', 'server', 'offline'],
-    a: 'To read your PDF, open the site through a local server: in the os-quiz folder run npx serve . and open localhost:3000. The built-in papers work without one.', g: 'explain' },
+    a: 'Once you have opened DCIT Prep, the built-in papers work offline. To read your DCIT 301 PDF the site must run on a server: in the os-quiz folder run npx serve . and open localhost:3000.', g: 'explain' },
   { keys: ['voice', 'mute', 'sound', 'quiet', 'stop talking', 'loud'],
     a: 'Tap the speaker button in my speech balloon to turn my voice on or off. My words always appear there too.', g: 'nod' },
   { keys: ['spin', 'turn around', 'drag', 'dance', 'walk', 'click you', 'move you', 'where do you go'],
@@ -99,17 +146,17 @@ const KB = [
   { keys: ['tour', 'show me around', 'guide me', 'walkthrough', 'tutorial', 'how to use', 'show me how'],
     a: "Sure! I'll walk you through everything.", g: 'wave', action: { label: 'Start the tour', run: 'tour', icon: 'map' } },
   { keys: ['clear', 'reset', 'delete history', 'start over', 'remove pdf', 'remove the pdf'],
-    a: 'Clear history is at the top of Past attempts. Remove PDF and Remove key are in the setup panel.', g: 'explain' },
+    a: 'Clear history is at the top of Past attempts and clears only this course. Remove PDF and Remove key are in the DCIT 301 setup panel.', g: 'explain' },
   { keys: ['thank', 'thanks', 'great', 'awesome', 'cool', 'nice', 'love'],
     a: "You're welcome! Keep going: every paper makes the next one easier.", g: 'thumbsUp' },
   { keys: ['pass mark', 'pass', 'good score', 'grade', 'percent'],
     a: 'I count 60 percent as a pass and 80 percent as a strong pass. After each paper, retry the ones you missed and watch your score climb.', g: 'explain' },
-  { keys: ['install', 'installing', 'home screen', 'add to home', 'offline', 'apk', 'play store', 'app store', 'android', 'iphone', 'ipad', 'download the app', 'phone app'],
-    a: "You can install Kernel Exam like an app. It then opens from your home screen, and the built-in papers work offline. Tap Install the app and I'll show you how on your phone or computer.",
+  { keys: ['install', 'installing', 'home screen', 'add to home', 'apk', 'play store', 'app store', 'android', 'iphone', 'ipad', 'download the app', 'phone app'],
+    a: "You can install DCIT Prep like an app. It then opens from your home screen, and the built-in papers work offline. Tap Install the app and I'll show you how on your phone or computer.",
     g: 'thumbsUp', action: { label: 'Install the app', icon: 'download', run: () => { if (window.KernelInstall) window.KernelInstall.open(); } } },
   { keys: ['phone', 'mobile', 'tablet', 'small screen'],
-    a: 'Kernel Exam works on phones too. Tap the slices in the strip to move around, and tap Ask Ada whenever you need me.', g: 'nod' },
-  { keys: ['motivate', 'motivation', 'tired', 'give up', 'hard', 'difficult', 'scared', 'nervous', 'exam tomorrow'],
+    a: 'DCIT Prep works on phones too. Tap the slices in the strip to move around, and tap Ask Ada whenever you need me.', g: 'nod' },
+  { keys: ['motivate', 'motivation', 'tired', 'give up', 'hard', 'difficult', 'scared', 'nervous', 'exam tomorrow', 'ia tomorrow'],
     a: "You're doing better than you think. Take one paper at a time, read the notes on the ones you miss, and retry them. Small steps add up, and I'm cheering for you!", g: 'cheer' }
 ];
 
@@ -121,8 +168,10 @@ function words(s) {
 function matchKB(q) {
   const text = ' ' + String(q).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ') + ' ';
   const toks = new Set(words(q));
+  const here = course().id;
   let best = null, bestScore = 0;
   KB.forEach((e) => {
+    if (e.course && e.course !== here) return;
     let score = 0;
     e.keys.forEach((k) => {
       if (k.indexOf(' ') >= 0) { if (text.indexOf(' ' + k + ' ') >= 0 || text.indexOf(' ' + k) >= 0) score += 3; }
@@ -132,24 +181,38 @@ function matchKB(q) {
   });
   return { entry: best, score: bestScore };
 }
+const answerText = (e) => (typeof e.a === 'function' ? e.a(course()) : e.a);
 
-const APP_FACTS = [
-  'You are Ada, the friendly 3D guide who walks around inside Kernel Exam, a practice-exam web app for the textbook Operating System Concepts (9th edition).',
-  'Facts about the app:',
-  '- Each paper: Section A has 40 fill-in-the-blank questions, Section B has 20 multiple-choice questions with 2 or 3 correct options (all must be ticked). One hour for a full paper; auto-marked at zero. Instant feedback mode checks each answer as you go.',
-  '- Built-in papers: Foundations (chapters 1-3), Threads (chapter 4), CPU Scheduling (chapter 6). The Your own paper card lets you tick up to four chapters.',
-  "- Exam scope: TA Alex said in class that the exam covers chapters 1-4 and 6, which is the default scope (the built-in papers). Students can change their scope with Change scope above the papers; a chapter they add gets its own card whose papers Gemini writes from the PDF. Whenever scope comes up, add the caution that chapters outside TA Alex's scope may not be examined.",
-  '- New papers: the user loads their own PDF of the textbook (read in the browser, never uploaded) and pastes a free Gemini API key from Google AI Studio (https://aistudio.google.com/apikey). Press Generate a new paper; Gemini writes the questions in 1 to 3 minutes; every question is checked automatically.',
-  '- The key, PDF text, papers and history stay in the browser. Each paper uses 2 to 4 Gemini requests; the free daily quota resets at midnight Pacific time.',
-  '- Marking ignores case, punctuation, hyphens and spaces in fill-in answers. Results show every answer, a breakdown by section and chapter, Retry the ones I missed, and Take the paper again. Past attempts can be reopened. Save and leave pauses a paper.',
-  '- The strip of slices above a question jumps to any question. To read a PDF the site must run on a local server (npx serve .).',
-  'Answer in at most 70 words, in plain text without markdown, warmly and simply. You may also answer short questions about operating-systems concepts from the course in two or three sentences. For anything unrelated, say kindly that you help with Kernel Exam and studying operating systems.'
-].join('\n');
+// What Gemini is told about the app when Ada can't answer from the list above.
+function appFacts() {
+  const c = course();
+  const L = [
+    'You are Ada, the friendly 3D guide who walks around inside DCIT Prep, a practice-exam web app for DCIT courses at the University of Ghana: DCIT 301 Operating Systems and DCIT 323 Multimedia and Web Design. Tabs at the top of the home page switch course; each course has its own papers and past attempts.',
+    'The student is on ' + c.code + ' ' + c.name + '.',
+    'Facts about the app:'
+  ];
+  if (c.id === 'dcit323') {
+    L.push('- DCIT 323: the IA covers lecture weeks 1 to 5 (1 Intro to multimedia and the web: client-server, three tiers, browsers, URLs, DNS, HTTP and HTTPS, hosting, media formats; 2 Git and JavaScript essentials; 3 Introduction to TypeScript; 4 Node.js and npm; 5 Building an API with Node.js: node:http, routing, JSON, CORS, Express, middleware, MongoDB). The IA is 50 multiple-choice questions in an hour.');
+    L.push('- Papers: the IA practice paper (the combined test) draws 50 questions, ten per week, mixed, one hour. Each week has its own 20-question test in 24 minutes. Your own test: tick any weeks to get 50 questions in an hour from just those. Every question has exactly one right option; options are shuffled each attempt and the least-seen questions come first. The bank has over 400 questions written from the slides; no PDF or key is needed.');
+  } else {
+    L.push('- DCIT 301 papers follow the textbook Operating System Concepts (9th edition). Each paper: Section A has 40 fill-in-the-blank questions, Section B has 20 multiple-choice questions with 2 or 3 correct options (all must be ticked). Built-in papers: Foundations (chapters 1-3), Threads (chapter 4), CPU Scheduling (chapter 6). The Your own paper card lets you tick up to four chapters.');
+    L.push("- Exam scope: TA Alex said in class that the exam covers chapters 1-4 and 6, which is the default scope. Students can change their scope with Change scope above the papers; a chapter they add gets its own card whose papers Gemini writes from the PDF. Whenever scope comes up, add the caution that chapters outside TA Alex's scope may not be examined.");
+    L.push('- New papers: the user loads their own PDF of the textbook (read in the browser, never uploaded) and pastes a free Gemini API key from Google AI Studio (https://aistudio.google.com/apikey). Press Generate a new paper; Gemini writes the questions in 1 to 3 minutes; every question is checked automatically. Each paper uses 2 to 4 Gemini requests; the free daily quota resets at midnight Pacific time.');
+    L.push('- Fill-in marking ignores case, punctuation, hyphens and spaces. To read a PDF the site must run on a local server (npx serve .).');
+  }
+  L.push('- Everywhere: the clock turns red with five minutes left and the paper is marked automatically at zero. Instant feedback mode checks each answer as you go. Results show every answer with a note, a breakdown, Retry the ones I missed and Take the paper again. Past attempts can be reopened. Save and leave pauses a paper. The strip of slices above a question jumps to any question; keys A to E pick options.');
+  L.push('Answer in at most 70 words, in plain text without markdown, warmly and simply. You may also answer short questions about the course topics in two or three sentences. For anything unrelated, say kindly that you help with DCIT Prep and studying for these courses.');
+  return L.join('\n');
+}
 
 /* ---------------- tour ---------------- */
 
-const TOUR = [
-  { text: "Hi, I'm Ada! I'll show you around Kernel Exam. It takes about a minute, and you can stop whenever you like.", g: 'wave', mood: { happy: 0.9 } },
+const TOUR_START = { text: "Hi, I'm Ada! I'll show you around DCIT Prep. It takes about a minute, and you can stop whenever you like.", g: 'wave', mood: { happy: 0.9 } };
+const TOUR_COURSES = { target: '#courses', text: 'These tabs are your DCIT courses. Each one keeps its own papers and past attempts, so switch whenever you like.', g: 'explain' };
+const TOUR_END = { text: "That's the tour! Ask me anything about the app: type below or tap the mic. After every paper I'll tell you how you did. Good luck, you've got this!", g: 'cheer', mood: { happy: 1 } };
+
+const TOUR_301 = [
+  TOUR_START, TOUR_COURSES,
   { target: '#hero-gantt', text: "These bars are the papers, laid out across the book's chapters like a CPU schedule. Tap one to jump straight to it." },
   { target: '#scope-bar', text: "This is the exam scope: TA Alex said in class that the exam covers chapters 1 to 4 and 6. You can change it to practise other chapters, but anything outside TA Alex's scope may not come up in the exam.", g: 'explain' },
   { target: '#sets .paper', text: 'Each paper is a real exam: 40 fill-in questions, then 20 multiple-choice questions with two or three right answers, and one hour on the clock.', g: 'explain' },
@@ -161,8 +224,23 @@ const TOUR = [
   { target: '#paper-custom', text: 'Studying another chapter? Tick up to four chapters here and generate your own paper.' },
   { target: '.switch', text: "Turn on instant feedback if you'd like to check each answer as you go." },
   { target: '#history', text: 'Every paper you finish lands here with all your answers, so you can go back over it any time.' },
-  { text: "That's the tour! Ask me anything about the app: type below or tap the mic. After every paper I'll tell you how you did. Good luck, you've got this!", g: 'cheer', mood: { happy: 1 } }
+  TOUR_END
 ];
+
+const TOUR_323 = [
+  TOUR_START, TOUR_COURSES,
+  { target: '#hero-gantt', text: 'These bars are the five lecture weeks the IA covers. Tap a week to jump to its test.' },
+  { target: '#scope-bar', text: 'The IA covers lecture weeks 1 to 5, as 50 multiple-choice questions in an hour. Every question here was written from those slides.', g: 'explain' },
+  { target: '#paper-dcit323-ia', text: 'This is the combined test: 50 questions, ten from each week, mixed together, in one hour, just like the IA. Each attempt draws a new mix.', g: 'explain' },
+  { target: '#paper-dcit323-pick', text: 'Want to focus? Tick the weeks you want here and get a test from just those weeks.' },
+  { target: '#paper-dcit323-w1', text: 'Every week also has its own 20-question test, for a quick check after you revise it.' },
+  { target: '.switch', text: "Turn on instant feedback if you'd like to check each answer as you go." },
+  { target: '#history', text: 'Every paper you finish lands here with all your answers, so you can go back over it any time.' },
+  TOUR_END
+];
+
+let TOUR = TOUR_301;
+const tourFor = () => (is323() ? TOUR_323 : TOUR_301);
 
 /* ---------------- DOM ---------------- */
 
@@ -745,6 +823,7 @@ let tourAt = -1;
 function startTour() {
   const a = app();
   if (screen() !== 'home' && a && a.goHome) a.goHome();
+  TOUR = tourFor();
   tourAt = 0;
   ui.tour.hidden = false;
   ui.panel.classList.add('is-touring');
@@ -822,7 +901,7 @@ function ask(q) {
     if (asking) asking.abort();
     asking = window.AbortController ? new AbortController() : null;
     say('Let me think about that.', { gesture: 'think', mood: { happy: 0.2, relaxed: 0.4 } });
-    gen.chat(APP_FACTS, q, asking && asking.signal).then((text) => {
+    gen.chat(appFacts(), q, asking && asking.signal).then((text) => {
       asking = null;
       say(text || "I couldn't come up with an answer to that one. Try asking another way?", { gesture: 'explain', mood: { happy: 0.6 } });
     }).catch((e) => {
@@ -834,7 +913,7 @@ function ask(q) {
     return;
   }
   if (m.entry) { answer(m.entry); return; }
-  say("I'm not sure about that one. I can explain the papers, marking, generating new questions and getting a free Gemini key. Add a key and I can answer almost anything about studying operating systems.",
+  say("I'm not sure about that one. I can explain the papers, marking, the courses and getting a free Gemini key. Add a key and I can answer almost anything about your courses.",
     { gesture: 'shrug', mood: { happy: 0.3 }, actions: [{ label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' }] });
 }
 
@@ -842,7 +921,7 @@ function answer(e) {
   const actions = [];
   if (e.action) actions.push(e.action);
   if (e.show && findTarget(e.show)) actions.push({ label: 'Show me', show: e.show, icon: 'eye' });
-  say(e.a, { gesture: e.g, mood: { happy: 0.6 }, actions });
+  say(answerText(e), { gesture: e.g, mood: { happy: 0.6 }, actions });
 }
 
 // voice input where the browser supports it
@@ -903,9 +982,11 @@ function cheerFor(r) {
     lines.push('Your ' + r.best.label + ' were especially strong: ' + r.best.got + ' of ' + r.best.max + '.');
   }
   if (r.timeUp) lines.push('You kept going right to the final second. That takes stamina.');
-  if (high) lines.push(pick(['Ready for the next challenge? Generate a fresh paper and keep the streak going.', 'Keep this up and the real exam will feel like practice.', 'You earned a short break. Then try a new paper and make it a habit!']));
-  else if (mid) lines.push(pick(['Open the missed questions below, then press Retry the ones I missed to lock them in.', 'Look at the notes on the ones you missed; each points to the section in the book.']));
-  else if (!r.retry) lines.push("Go through the answers below; each note points to the section in the book. Then retry the ones you missed. You've got this!");
+  const where = is323() ? 'the week’s slides' : 'the section in the book';
+  if (high) lines.push(pick([is323() ? 'Ready for the next one? Take the paper again for a fresh mix of questions.' : 'Ready for the next challenge? Generate a fresh paper and keep the streak going.',
+    'Keep this up and the real exam will feel like practice.', 'You earned a short break. Then try a new paper and make it a habit!']));
+  else if (mid) lines.push(pick(['Open the missed questions below, then press Retry the ones I missed to lock them in.', 'Look at the notes on the ones you missed; each one points you to ' + where + '.']));
+  else if (!r.retry) lines.push('Go through the answers below; each note points you to ' + where + ". Then retry the ones you missed. You've got this!");
   else lines.push('Keep going. One more round and they will stick.');
   return { text: lines.join(' '), gesture, mood };
 }
@@ -1005,7 +1086,7 @@ function syncVoiceButton() {
 }
 
 function greetNow() {
-  if (!talk) say(pick(["Hi! I'm Ada. What would you like to know?", 'Hello again! Ask me anything about Kernel Exam.', "I'm here! Ask away, or take the tour."]),
+  if (!talk) say(pick(["Hi! I'm Ada. What would you like to know?", 'Hello again! Ask me anything about DCIT Prep.', "I'm here! Ask away, or take the tour."]),
     { gesture: 'wave', mood: { happy: 0.85 }, actions: [{ label: 'Take the tour', run: 'tour', icon: 'map' }] });
 }
 

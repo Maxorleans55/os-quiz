@@ -1,23 +1,27 @@
 /* ============================================================
-   Kernel Exam — quiz engine
+   DCIT Prep — quiz engine
+   - One app, several DCIT courses (courses.js). Each course has its own
+     papers, exam format and history; the home page shows the chosen one.
    - Every attempt draws a fresh set from the bank, least-seen first,
-     with multi-select options shuffled.
+     with multiple-choice options shuffled.
    - Finished attempts are kept as history and can be reopened.
    ============================================================ */
 (function () {
   'use strict';
 
-  var SETS = (window.QUIZ_SETS || []).slice().sort(function (a, b) {
-    return firstChapter(a) - firstChapter(b);
-  });
-  var STORE = 'kernel-exam/v2';
+  var COURSES = (window.DCIT_COURSES || []).filter(function (c) { return c.sets && c.sets.length; });
+  var STORE = 'kernel-exam/v2';        // named before the app was DCIT Prep; kept so saved work stays
   var LETTERS = 'ABCDEFGH';
   var HISTORY_MAX = 40;
-  var FORMAT = { fill: 40, multi: 20, minutes: 60 };   // one paper: 40 + 20 in an hour
 
-  // The exam scope TA Alex gave in class; the built-in papers cover exactly these chapters.
+  // The course on screen (useCourse). Its papers, format and scope.
+  var COURSE = null;
+  var SETS = [];
+  var FORMAT = null;                   // { minutes, sections: [{ type, n, label, what, short }] }
+
+  // DCIT 301: the exam scope TA Alex gave in class; the built-in papers cover exactly these chapters.
   // Students can change their own scope (prefs.scope), with a caution that this is the class's.
-  var CLASS_SCOPE = [1, 2, 3, 4, 6];
+  var CLASS_SCOPE = [];
   // Operating System Concepts, 9th edition, for choosing a scope before a PDF is loaded
   var BOOK = ['Introduction', 'Operating-System Structures', 'Processes', 'Threads', 'Process Synchronization',
     'CPU Scheduling', 'Deadlocks', 'Main Memory', 'Virtual Memory', 'Mass-Storage Structure',
@@ -150,14 +154,29 @@
 
   /* ------------------------------------------------------------
      Question model
-     A question in a session is a descriptor { s: 'fill:3' } or
-     { s: 'multi:2', o: [2,0,3,1] } (option order). Descriptors are
-     what gets saved, so an attempt can be rebuilt exactly.
+     A question in a session is a descriptor { s: 'fill:3' },
+     { s: 'multi:2', o: [2,0,3,1] } (option order) or
+     { s: 'single:w2-07', o: [1,3,0,2] }. Descriptors are what gets
+     saved, so an attempt can be rebuilt exactly. Single-answer
+     questions are found by id, so papers can share them and new
+     questions can be added without upsetting saved attempts.
      ------------------------------------------------------------ */
 
+  function fmtOf(set) { return (set && set.format) || FORMAT; }
+
+  function sectionOf(type, set) {
+    var secs = fmtOf(set).sections;
+    for (var i = 0; i < secs.length; i++) if (secs[i].type === type) return secs[i];
+    return null;
+  }
+
+  function fullCount(set) {
+    return fmtOf(set).sections.reduce(function (a, s) { return a + s.n; }, 0);
+  }
+
   function modeLabel(mode) {
-    if (mode === 'fill') return 'section A only';
-    if (mode === 'multi') return 'section B only';
+    var sec = mode && mode !== 'full' ? sectionOf(mode) : null;
+    if (sec) return sec.label.charAt(0).toLowerCase() + sec.label.slice(1) + ' only';   // "section A only"
     return 'full paper';
   }
 
@@ -168,25 +187,47 @@
     return i <= 6 ? 'Ch. 1' : i <= 12 ? 'Ch. 2' : 'Ch. 3';
   }
 
+  function poolOf(set, type) { return set[type] || []; }
+
   function poolSize(set, mode) {
-    return (mode !== 'multi' ? set.fill.length : 0) + (mode !== 'fill' ? set.multi.length : 0);
+    return fmtOf(set).sections.reduce(function (a, s) {
+      return a + (mode === 'full' || mode === s.type ? (set.pick ? poolIds(set, s.type) : poolOf(set, s.type)).length : 0);
+    }, 0);
+  }
+
+  function qAt(set, type, key) {
+    if (type !== 'single') return poolOf(set, type)[+key];
+    if (!set._byId) {
+      set._byId = {};
+      poolOf(set, 'single').forEach(function (q) { set._byId[q.id] = q; });
+    }
+    return set._byId[key];
+  }
+
+  function idsOf(set, type) {
+    return poolOf(set, type).map(function (q, i) { return type + ':' + (type === 'single' ? q.id : i); });
+  }
+
+  function splitId(id) {
+    var at = id.indexOf(':');
+    return { type: id.slice(0, at), key: id.slice(at + 1) };
   }
 
   function materialize(set, d) {
-    var parts = d.s.split(':');
-    var type = parts[0], i = +parts[1];
+    var p = splitId(d.s);
+    var type = p.type, i = +p.key;
     if (type === 'fill') {
       var f = set.fill[i];
       if (!f) return null;
       return { type: 'fill', id: d.s, q: f.q, a: acceptedFor(f), d: f.d, note: f.note,
         tag: f.ch ? 'Ch. ' + f.ch : tagFor(set.id, 'fill', i) };
     }
-    var m = set.multi[i];
+    var m = qAt(set, type, p.key);
     if (!m) return null;
     var order = (d.o && d.o.length === m.options.length) ? d.o : range(m.options.length);
-    var correctIdx = m.correct.map(function (L) { return LETTERS.indexOf(L); });
+    var correctIdx = [].concat(m.correct).map(function (L) { return LETTERS.indexOf(L); });
     return {
-      type: 'multi',
+      type: type,
       id: d.s,
       q: m.q,
       options: order.map(function (k) { return m.options[k]; }),
@@ -195,7 +236,7 @@
         return acc;
       }, []),
       note: m.note,
-      tag: m.ch ? 'Ch. ' + m.ch : tagFor(set.id, 'multi', i)
+      tag: m.wk ? 'Week ' + m.wk : m.ch ? 'Ch. ' + m.ch : tagFor(set.id, 'multi', i)
     };
   }
 
@@ -214,11 +255,11 @@
   }
 
   function descFor(set, id) {
-    var parts = id.split(':');
-    if (parts[0] === 'multi') {
-      return { s: id, o: shuffle(range(set.multi[+parts[1]].options.length)) };
-    }
-    return { s: id };
+    var p = splitId(id);
+    if (p.type === 'fill') return { s: id };
+    var m = qAt(set, p.type, p.key);
+    var n = m ? m.options.length : 0;
+    return { s: id, o: m && m.keep ? range(n) : shuffle(range(n)) };
   }
 
   // Least-seen first, random among equals.
@@ -228,21 +269,94 @@
       .slice(0, k);
   }
 
+  // Share k questions out equally over the weeks (set.spread names the field), like the IA:
+  // 50 over five weeks is 10 each. A week with too few passes its leftover on. Within a week
+  // the least-seen questions come first.
+  function spread(set, type, ids, k, seen) {
+    var groups = {}, order = [];
+    ids.forEach(function (id) {
+      var q = qAt(set, type, splitId(id).key);
+      var g = String((q && q[set.spread]) || 0);
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(id);
+    });
+    var got = order.map(function () { return 0; });
+    var left = k;
+    while (left > 0) {
+      var open = shuffle(order.map(function (g, i) { return i; }).filter(function (i) { return got[i] < groups[order[i]].length; }));
+      if (!open.length) break;
+      var each = Math.max(1, Math.floor(left / open.length));
+      open.forEach(function (i) {
+        var add = Math.min(each, groups[order[i]].length - got[i], left);
+        got[i] += add;
+        left -= add;
+      });
+    }
+    var out = [];
+    order.forEach(function (g, i) { out = out.concat(pick(groups[g], got[i], seen)); });
+    return out;
+  }
+
+  function seenKey(set) { return 'seen:' + (set.seenKey || set.id); }
+
+  /* A paper whose weeks the student picks (set.pick). The set holds every question, so saved
+     attempts still open after the choice changes; only drawing is limited to the picked weeks. */
+
+  function picked(set) {
+    if (!set.pick) return [];
+    var have = set.pick.units.map(function (u) { return u.n; });
+    var p = prefs()['pick:' + set.id];
+    return (Array.isArray(p) ? p : []).filter(function (n) { return have.indexOf(n) >= 0; })
+      .sort(function (a, b) { return a - b; });
+  }
+
+  function poolIds(set, type) {
+    var ids = idsOf(set, type);
+    if (!set.pick) return ids;
+    var ns = picked(set), field = set.pick.field;
+    return ids.filter(function (id) {
+      var q = qAt(set, type, splitId(id).key);
+      return q && ns.indexOf(q[field]) >= 0;
+    });
+  }
+
+  // [2, 4] → "Weeks 2 and 4"; [1, 2, 3, 5] → "Weeks 1–3 and 5"
+  function unitsText(ns, unit) {
+    var parts = [], i = 0;
+    while (i < ns.length) {
+      var j = i;
+      while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+      if (j - i >= 2) parts.push(ns[i] + '–' + ns[j]);
+      else for (var k = i; k <= j; k++) parts.push(String(ns[k]));
+      i = j + 1;
+    }
+    return (ns.length === 1 ? unit + ' ' : unit + 's ') + listJoin(parts);
+  }
+
+  // What the session calls the paper: the picked weeks for "Your own test", else its eyebrow.
+  function eyebrowOf(set, s) {
+    if (s && s.eyebrow) return s.eyebrow;
+    return set.pick ? unitsText(picked(set), set.pick.unit) : set.eyebrow;
+  }
+
   function drawSet(set, mode, len) {
-    var seen = readJSON('seen:' + set.id, {});
-    var fillIds = set.fill.map(function (_, i) { return 'fill:' + i; });
-    var multiIds = set.multi.map(function (_, i) { return 'multi:' + i; });
-    var nf = mode === 'multi' ? 0 : Math.min(FORMAT.fill, fillIds.length);
-    var nm = mode === 'fill' ? 0 : Math.min(FORMAT.multi, multiIds.length);
-    // Section A (fill-in) comes first, then section B (multiple choice).
-    var ids = pick(fillIds, nf, seen).concat(pick(multiIds, nm, seen));
+    var seen = readJSON(seenKey(set), {});
+    var ids = [];
+    // sections in paper order: for DCIT 301, section A (fill-in) first, then section B
+    fmtOf(set).sections.forEach(function (sec) {
+      if (mode !== 'full' && mode !== sec.type) return;
+      var pool = poolIds(set, sec.type);
+      var k = Math.min(sec.n, pool.length);
+      ids = ids.concat(set.spread ? spread(set, sec.type, pool, k, seen) : pick(pool, k, seen));
+    });
+    if (set.mix) shuffle(ids);
     return ids.map(function (id) { return descFor(set, id); });
   }
 
   function markSeen(set, descs) {
-    var seen = readJSON('seen:' + set.id, {});
+    var seen = readJSON(seenKey(set), {});
     descs.forEach(function (d) { seen[d.s] = (seen[d.s] || 0) + 1; });
-    writeJSON('seen:' + set.id, seen);
+    writeJSON(seenKey(set), seen);
   }
 
   function hasAnswer(q, a) {
@@ -291,7 +405,7 @@
     writeJSON('run:' + S.setId, {
       mode: S.mode, len: S.len, study: S.study, desc: S.desc,
       answers: S.answers, checked: S.checked, idx: S.idx,
-      elapsed: Math.round(elapsedNow()), retry: !!S.retry, limit: S.limit, savedAt: Date.now()
+      elapsed: Math.round(elapsedNow()), retry: !!S.retry, limit: S.limit, savedAt: Date.now(), eyebrow: S.eyebrow
     });
   }
 
@@ -306,12 +420,144 @@
     return r;
   }
 
-  function history() { return readJSON('history', []); }
+  // Each course keeps its own past attempts. DCIT 301's stay under the original key.
+  function histKey() { return (COURSE && COURSE.history) || 'history'; }
+
+  function history() { return readJSON(histKey(), []); }
 
   function pushHistory(rec) {
     var h = history();
     h.unshift(rec);
-    writeJSON('history', h.slice(0, HISTORY_MAX));
+    writeJSON(histKey(), h.slice(0, HISTORY_MAX));
+  }
+
+  /* ------------------------------------------------------------
+     Courses
+     ------------------------------------------------------------ */
+
+  function courseById(id) {
+    for (var i = 0; i < COURSES.length; i++) if (COURSES[i].id === id) return COURSES[i];
+    return null;
+  }
+
+  // Whole days from today to an ISO date, in local time: 0 today, 1 tomorrow, negative once past.
+  function daysUntil(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+    if (!m) return -1;
+    var day = new Date(+m[1], +m[2] - 1, +m[3]);
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((day - today) / 864e5);
+  }
+
+  function examWhen(ex) {
+    var n = ex ? daysUntil(ex.date) : -1;
+    if (n < 0) return '';
+    if (n === 0) return ex.label + ' today';
+    if (n === 1) return ex.label + ' tomorrow';
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ex.date);
+    var d = new Date(+m[1], +m[2] - 1, +m[3]);
+    try {
+      return ex.label + ' on ' + d.toLocaleDateString(undefined, n < 7 ? { weekday: 'long' } : { day: 'numeric', month: 'short' });
+    } catch (e) { return ex.label + ' on ' + ex.date; }
+  }
+
+  // With nothing chosen yet: the course whose exam comes first, else the first course.
+  function defaultCourse() {
+    var soon = COURSES.filter(function (c) { return c.exam && daysUntil(c.exam.date) >= 0; })
+      .sort(function (a, b) { return daysUntil(a.exam.date) - daysUntil(b.exam.date); })[0];
+    return soon || COURSES[0];
+  }
+
+  function useCourse(id) {
+    COURSE = courseById(id) || defaultCourse();
+    SETS = COURSE.sets.slice();
+    if (COURSE.unit === 'chapter') SETS.sort(function (a, b) { return firstChapter(a) - firstChapter(b); });
+    FORMAT = COURSE.format;
+    CLASS_SCOPE = COURSE.scope ? COURSE.scope.chapters.slice() : [];
+    document.body.setAttribute('data-course', COURSE.id);
+    renderCourseCopy();
+    renderCourses();
+  }
+
+  function setCourse(id) {
+    if (!courseById(id) || (COURSE && COURSE.id === id)) return;
+    useCourse(id);
+    savePrefs({ course: COURSE.id });
+    renderHeroGantt();
+    renderHome();
+    // the chart draws itself again for the new course
+    document.body.classList.remove('gantt-played');
+    clearTimeout(setCourse.t);
+    setCourse.t = setTimeout(function () { document.body.classList.add('gantt-played'); }, 2200);
+    try { document.dispatchEvent(new CustomEvent('kernel:course', { detail: courseInfo() })); } catch (e) { /* old browser */ }
+  }
+
+  function courseInfo() {
+    if (!COURSE) return null;
+    return {
+      id: COURSE.id, code: COURSE.code, name: COURSE.name, unit: COURSE.unit,
+      exam: COURSE.exam ? { label: COURSE.exam.label, date: COURSE.exam.date, covers: COURSE.exam.covers, when: examWhen(COURSE.exam) } : null,
+      scope: COURSE.scope ? { chapters: CLASS_SCOPE.slice(), by: COURSE.scope.by } : null,
+      generate: !!COURSE.generate,
+      minutes: FORMAT.minutes,
+      sections: FORMAT.sections.map(function (s) { return { type: s.type, n: s.n, label: s.label, what: s.what }; }),
+      papers: SETS.map(function (s) { return { id: s.id, title: s.title, eyebrow: s.eyebrow }; })
+    };
+  }
+
+  // At midnight "IA tomorrow" becomes "IA today", and the day after the tag goes, even with the
+  // app left open. Timers sleep in background tabs, so coming back to the page checks again too.
+  function onNewDay() {
+    var now = new Date();
+    var next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+    clearTimeout(onNewDay.t);
+    onNewDay.t = setTimeout(function () { renderCourses(); onNewDay(); }, Math.max(1000, next - now));
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) { renderCourses(); onNewDay(); }
+  });
+
+  // The course tabs at the top of the home page.
+  function renderCourses() {
+    var nav = $('courses');
+    if (!nav) return;
+    nav.hidden = COURSES.length < 2;
+    nav.innerHTML = '';
+    COURSES.forEach(function (c) {
+      var on = c === COURSE;
+      var b = el('button', 'course' + (on ? ' is-on' : ''));
+      b.type = 'button';
+      b.setAttribute('data-course', c.id);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.appendChild(el('span', 'course-code', c.code));
+      b.appendChild(el('span', 'course-name', c.name));
+      var when = examWhen(c.exam);
+      if (when) b.appendChild(el('span', 'course-exam', when));
+      nav.appendChild(b);
+    });
+  }
+
+  // Course wording: hero, format, chart caption and footer. The copy is static text from courses.js.
+  function renderCourseCopy() {
+    var c = COURSE.copy || {};
+    $('hero-title').textContent = c.title || COURSE.name;
+    $('hero-lede').innerHTML = c.lede || '';
+    $('gantt-caption').textContent = c.gantt || '';
+    $('colophon').innerHTML = c.colophon || '';
+    var dl = $('format');
+    dl.innerHTML = '';
+    function row(dt, dd) {
+      var d = el('div');
+      d.appendChild(el('dt', null, dt));
+      d.appendChild(el('dd', null, dd));
+      dl.appendChild(d);
+    }
+    var secs = FORMAT.sections;
+    secs.forEach(function (s) { row(secs.length > 1 ? s.label : 'Questions', s.n + ' ' + s.what); });
+    row('Time', (FORMAT.minutes === 60 ? '1 hour' : FORMAT.minutes + ' minutes') + ', marked automatically when it runs out');
+    if (COURSE.exam) row('Scope', COURSE.exam.covers.charAt(0).toUpperCase() + COURSE.exam.covers.slice(1));
+    document.title = 'DCIT Prep: ' + COURSE.code + ' ' + COURSE.name;
   }
 
   /* ------------------------------------------------------------
@@ -353,9 +599,11 @@
     var g = $('hero-gantt'), axis = $('hero-axis');
     g.innerHTML = '';
     axis.innerHTML = '';
-    var items = papersInScope();
+    // papers spanning the whole course (the DCIT 323 IA paper) stay off the chart
+    var items = papers().filter(function (it) { return !it.set || it.set.gantt !== false; });
     var maxCh = 0;
     items.forEach(function (it) { maxCh = Math.max(maxCh, it.to); });
+    var Unit = COURSE.unit === 'week' ? 'Week' : 'Chapter';
 
     var cursor = 1, step = 0;
     function addIdle(from, to) {
@@ -364,7 +612,7 @@
       idle.style.setProperty('--i', step++);
       idle.appendChild(el('span', 'burst-title', 'Idle'));
       idle.appendChild(el('span', 'burst-short', from === to ? String(from) : from + '–' + to));
-      idle.appendChild(el('span', 'burst-sub', from === to ? 'Chapter ' + from : 'Chapters ' + from + '–' + to));
+      idle.appendChild(el('span', 'burst-sub', from === to ? Unit + ' ' + from : Unit + 's ' + from + '–' + to));
       idle.title = 'No paper covers this yet';
       idle.setAttribute('aria-hidden', 'true');
       g.appendChild(idle);
@@ -382,7 +630,7 @@
       b.setAttribute('data-goto', it.set ? it.set.id : 'ch-' + it.chapter);
       b.appendChild(el('span', 'burst-title', title));
       b.appendChild(el('span', 'burst-sub', label));
-      b.appendChild(el('span', 'burst-short', label.replace(/^Chapters?\s*/i, '')));
+      b.appendChild(el('span', 'burst-short', label.replace(/^(Chapters?|Weeks?)\s*/i, '')));
       b.setAttribute('aria-label', title + ', ' + label + (it.set ? '' : ', outside TA Alex\'s scope') + '. Go to paper');
       g.appendChild(b);
       cursor = it.to + 1;
@@ -406,13 +654,22 @@
   function renderHome() {
     var wrap = $('sets');
     wrap.innerHTML = '';
+    renderCourses();                     // the exam tag ("IA tomorrow") follows the date
     renderScope();
-    papersInScope().forEach(function (it) {
-      wrap.appendChild(it.set ? paperCard(it.set, SETS.indexOf(it.set)) : chapterCard(it.chapter));
+    papers().forEach(function (it) {
+      var i = it.set ? SETS.indexOf(it.set) : 0;
+      wrap.appendChild(!it.set ? chapterCard(it.chapter) : it.set.pick ? pickCard(it.set, i) : paperCard(it.set, i));
     });
-    wrap.appendChild(customCard(SETS.length));
+    if (COURSE.generate) wrap.appendChild(customCard(SETS.length));
     renderGenPanel();
     renderHistory();
+  }
+
+  // The papers on the home page: for a course with a chapter scope (DCIT 301) the ones in scope,
+  // otherwise every paper in the order courses.js lists them.
+  function papers() {
+    if (COURSE.scope) return papersInScope();
+    return SETS.map(function (set) { var r = chapterRange(set); return { set: set, from: r[0], to: r[1] }; });
   }
 
   /* ------------------------------------------------------------
@@ -503,6 +760,8 @@
   function renderScope() {
     var bar = $('scope-bar');
     if (!bar) return;
+    bar.hidden = false;
+    if (!COURSE.scope) { renderExamBar(bar); return; }
     var own = !isClassScope();
     bar.className = 'scope-bar' + (own ? ' is-own' : '');
     bar.innerHTML = '';
@@ -520,6 +779,20 @@
     acts.appendChild(button('btn quiet sm', own ? 'Change' : 'Change scope', 'data-scope', 'change', 'settings-2'));
     if (own) acts.appendChild(button('btn quiet sm', 'Use TA Alex\'s scope', 'data-scope', 'reset', 'rotate-ccw'));
     bar.appendChild(acts);
+  }
+
+  // A course without a chapter scope says what its exam covers instead.
+  function renderExamBar(bar) {
+    var ex = COURSE.exam;
+    bar.hidden = !ex;
+    bar.className = 'scope-bar';
+    bar.innerHTML = '';
+    if (!ex) return;
+    bar.appendChild(iconEl('graduation-cap'));
+    var p = el('p', 'scope-text');
+    p.appendChild(el('strong', null, ex.label + ' scope: ' + ex.covers + '.'));
+    if (ex.note) p.appendChild(document.createTextNode(' ' + ex.note));
+    bar.appendChild(p);
   }
 
   function pickedScope() {
@@ -667,30 +940,96 @@
     var body = el('div', 'paper-body');
     body.appendChild(el('p', 'paper-blurb', set.blurb));
     var gens = gensFor(set.id);
-    body.appendChild(el('p', 'paper-facts',
-      'Section A: 40 fill-in. Section B: 20 multiple choice. ' + FORMAT.minutes + ' minutes. ' +
-      'Built-in bank of ' + poolSize(set, 'full') + ' questions' +
-      (gens.length ? ', plus ' + plural(gens.length, 'paper', 'papers') + ' generated from your PDF.' : '.')));
+    body.appendChild(el('p', 'paper-facts', factsLine(set, gens)));
     lastLine(body, set.id);
     card.appendChild(body);
 
     var actions = el('div', 'paper-actions');
     var fam = latestRun(set.id);
     if (fam) actions.appendChild(resumeButton(fam));
-    var ready = genReady() && bookHas(chaptersOf(set));
+    var ready = COURSE.generate && genReady() && bookHas(chaptersOf(set));
     var lead = fam ? 'btn ghost' : 'btn';
     if (ready) {
       actions.appendChild(button(lead + ' gen-btn', 'Generate a new paper', 'data-generate', null, 'sparkles'));
       actions.appendChild(button('btn ghost', 'Use the built-in questions', 'data-start', 'full', 'book-open'));
     } else {
-      actions.appendChild(button(lead, fam ? 'Start a new paper' : 'Start the paper', 'data-start', 'full', 'play'));
-      actions.appendChild(button('btn ghost gen-btn', 'Generate from your PDF', 'data-generate', null, 'sparkles'));
+      var noun = set.noun || 'paper';
+      actions.appendChild(button(lead, fam ? 'Start a new ' + noun : 'Start the ' + noun, 'data-start', 'full', 'play'));
+      if (COURSE.generate) actions.appendChild(button('btn ghost gen-btn', 'Generate from your PDF', 'data-generate', null, 'sparkles'));
     }
-    var row = el('div', 'paper-actions-row');
-    row.appendChild(button('btn quiet sm', 'Section A only', 'data-start', 'fill', 'pencil-line'));
-    row.appendChild(button('btn quiet sm', 'Section B only', 'data-start', 'multi', 'list-checks'));
-    if (gens.length) row.appendChild(button('btn quiet sm', 'Retake the last generated paper', 'data-start-set', gens[0].id, 'repeat'));
-    actions.appendChild(row);
+    var secs = fmtOf(set).sections;
+    if (secs.length > 1 || gens.length) {
+      var row = el('div', 'paper-actions-row');
+      if (secs.length > 1) {
+        secs.forEach(function (sec, k) {
+          row.appendChild(button('btn quiet sm', sec.label + ' only', 'data-start', sec.type, k === 0 ? 'pencil-line' : 'list-checks'));
+        });
+      }
+      if (gens.length) row.appendChild(button('btn quiet sm', 'Retake the last generated paper', 'data-start-set', gens[0].id, 'repeat'));
+      actions.appendChild(row);
+    }
+    card.appendChild(actions);
+    return card;
+  }
+
+  // "Section A: 40 fill-in. Section B: 20 multiple choice. 60 minutes. Built-in bank of 168 questions."
+  function factsLine(set, gens) {
+    var f = fmtOf(set), count = 0;
+    var parts = f.sections.map(function (s) {
+      var n = Math.min(s.n, (set.pick ? poolIds(set, s.type) : poolOf(set, s.type)).length);
+      count += n;
+      return (f.sections.length > 1 ? s.label + ': ' : '') + n + ' ' + s.short + '.';
+    });
+    var minutes = Math.round(f.minutes * Math.min(1, count / fullCount(set)));
+    if (set.pick) {
+      return parts.join(' ') + ' ' + minutes + ' minutes. Drawn from the ' + poolSize(set, 'full') + ' questions on ' +
+        unitsText(picked(set), set.pick.unit).toLowerCase() + '.';
+    }
+    return parts.join(' ') + ' ' + minutes + ' minutes. Built-in bank of ' + poolSize(set, 'full') + ' questions' +
+      (gens && gens.length ? ', plus ' + plural(gens.length, 'paper', 'papers') + ' generated from your PDF.' : '.');
+  }
+
+  // "Your own test": tick the weeks, then start a paper on just those.
+  function pickCard(set, i) {
+    var card = el('article', 'paper paper-custom');
+    card.id = 'paper-' + set.id;
+    card.setAttribute('data-set', set.id);
+    card.setAttribute('data-hue', i % 3);
+
+    var head = el('div', 'paper-head');
+    head.appendChild(artFor('custom'));
+    head.appendChild(el('p', 'paper-ch', set.eyebrow));
+    head.appendChild(el('h3', 'paper-title', set.title));
+    card.appendChild(head);
+
+    var body = el('div', 'paper-body');
+    body.appendChild(el('p', 'paper-blurb', set.blurb));
+    var ns = picked(set);
+    var fs = el('fieldset', 'chap-picker');
+    fs.appendChild(el('legend', 'sr-only', set.pick.unit + 's to be tested on'));
+    set.pick.units.forEach(function (u) {
+      var lab = el('label', 'chip');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = String(u.n);
+      cb.setAttribute('data-pick', String(u.n));
+      cb.checked = ns.indexOf(u.n) >= 0;
+      lab.appendChild(cb);
+      lab.appendChild(el('span', null, set.pick.unit + ' ' + u.n + ': ' + u.title));
+      fs.appendChild(lab);
+    });
+    body.appendChild(fs);
+    body.appendChild(el('p', 'paper-facts', ns.length ? factsLine(set) : 'Tick at least one ' + set.pick.unit.toLowerCase() + ' to start.'));
+    lastLine(body, set.id);
+    card.appendChild(body);
+
+    var actions = el('div', 'paper-actions');
+    var fam = latestRun(set.id);
+    if (fam) actions.appendChild(resumeButton(fam));
+    var go = button(fam ? 'btn ghost' : 'btn',
+      ns.length ? 'Start a test on ' + unitsText(ns, set.pick.unit).toLowerCase() : 'Start a test', 'data-start', 'full', 'play');
+    go.disabled = !ns.length;
+    actions.appendChild(go);
     card.appendChild(actions);
     return card;
   }
@@ -775,7 +1114,7 @@
       b.appendChild(score);
 
       var main = el('span', 'attempt-main');
-      main.appendChild(el('span', 'attempt-title', set.title +
+      main.appendChild(el('span', 'attempt-title', set.title + (rec.eyebrow ? ' (' + rec.eyebrow + ')' : '') +
         (set.generated ? ', generated ' + fmtDate(set.createdAt) : '') + (rec.retry ? ', missed questions' : '')));
       main.appendChild(el('span', 'attempt-sub',
         rec.right + ' of ' + rec.n + ' correct in ' + mmss(rec.elapsed) + ', ' + modeLabel(rec.mode)));
@@ -1017,6 +1356,7 @@
 
   function renderGenPanel() {
     var st = GENSTATE;
+    $('gen').hidden = !COURSE.generate;      // papers from a PDF: DCIT 301's textbook only, for now
     $('gen-file-warning').hidden = !st.file;
     if (!st.reading) {
       $('book-meter').hidden = true;
@@ -1132,7 +1472,8 @@
       elapsed: o.elapsed || 0, startedAt: Date.now(),
       finished: !!o.finished, readOnly: !!o.readOnly, retry: !!o.retry,
       res: null, dir: 0,
-      limit: o.limit || limitFor(qs.length)
+      limit: o.limit || limitFor(qs.length, set),
+      eyebrow: o.eyebrow || (set.pick ? eyebrowOf(set) : null)      // "Weeks 2 and 4" for Your own test
     };
   }
 
@@ -1163,7 +1504,7 @@
   function enterQuiz() {
     var set = S.set;
     showScreen('quiz', function () {
-      $('quiz-set').textContent = set.eyebrow;
+      $('quiz-set').textContent = COURSE.code + ', ' + eyebrowOf(set, S);
       $('quiz-mode').textContent = S.retry ? 'missed questions' : set.generated ? 'new paper from your PDF' : modeLabel(S.mode);
       $('quiz-title').textContent = set.title;
       $('quiz-score').hidden = !S.study;
@@ -1176,9 +1517,9 @@
     save();
   }
 
-  function limitFor(n) {
-    var full = FORMAT.fill + FORMAT.multi;
-    return Math.round(FORMAT.minutes * 60 * Math.min(1, n / full));
+  // A full paper gets the course's time; a shorter one (a retry, a small week) gets its share.
+  function limitFor(n, set) {
+    return Math.round(fmtOf(set).minutes * 60 * Math.min(1, n / fullCount(set)));
   }
 
   function remaining() {
@@ -1243,6 +1584,7 @@
       retry: S.retry, date: Date.now(), elapsed: S.elapsed, limit: S.limit, timeUp: !!timeUp, desc: S.desc,
       answers: S.answers, res: res, right: res.filter(Boolean).length, n: res.length
     };
+    if (S.eyebrow) rec.eyebrow = S.eyebrow;
     pushHistory(rec);
     S.recordId = rec.id;
     S.timeUp = !!timeUp;
@@ -1258,7 +1600,7 @@
     stopClock();
     S = buildSession(set, {
       mode: rec.mode, len: rec.len, study: rec.study, desc: rec.desc,
-      answers: rec.answers, elapsed: rec.elapsed, finished: true, readOnly: true, retry: rec.retry
+      answers: rec.answers, elapsed: rec.elapsed, finished: true, readOnly: true, retry: rec.retry, eyebrow: rec.eyebrow
     });
     S.recordId = rec.id;
     S.date = rec.date;
@@ -1348,14 +1690,22 @@
 
     $('q-index').textContent = 'Question ' + (S.idx + 1) + ' of ' + S.questions.length;
     var mixed = S.questions[0].type !== S.questions[S.questions.length - 1].type;
-    var typeName = q.type === 'fill' ? 'Fill in the blank' : 'Multiple choice, two or three answers';
-    $('q-type').textContent = (mixed ? (q.type === 'fill' ? 'Section A: ' : 'Section B: ') : '') + typeName;
+    var typeName = q.type === 'fill' ? 'Fill in the blank'
+      : q.type === 'single' ? 'Multiple choice, one answer' : 'Multiple choice, two or three answers';
+    var sec = sectionOf(q.type, S.set);
+    $('q-type').textContent = (mixed && sec ? sec.label + ': ' : '') + typeName;
     $('q-tag').textContent = q.tag;
     setQuestionText($('q-text'), q.q);
 
     var isFill = q.type === 'fill';
     $('fill-form').hidden = !isFill;
     $('multi-form').hidden = isFill;
+    $('hint-keys').hidden = isFill;
+    if (!isFill) {
+      var one = q.type === 'single';
+      $('opt-hint').textContent = one ? 'Select the one correct option.' : 'Select every correct option. Two or three are right.';
+      $('opt-legend').textContent = one ? 'Select the correct option' : 'Select all correct options';
+    }
 
     var card = $('qcard');
     card.classList.remove('is-correct', 'is-wrong');
@@ -1387,6 +1737,7 @@
     var list = $('multi-list');
     list.innerHTML = '';
     var chosen = S.answers[S.idx] || [];
+    var one = q.type === 'single';         // one right option: radio buttons
 
     q.options.forEach(function (opt, i) {
       var letter = LETTERS[i];
@@ -1394,14 +1745,16 @@
       label.style.setProperty('--i', i);
 
       var cb = document.createElement('input');
-      cb.type = 'checkbox';
+      cb.type = one ? 'radio' : 'checkbox';
+      if (one) cb.name = 'opt-one';
       cb.value = letter;
       cb.checked = chosen.indexOf(letter) >= 0;
       cb.disabled = locked;
 
-      var box = el('span', 'box');
+      var box = el('span', one ? 'box is-radio' : 'box');
       box.setAttribute('aria-hidden', 'true');
-      box.innerHTML = '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>';
+      box.innerHTML = one ? '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.6"/></svg>'
+        : '<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>';
 
       label.appendChild(cb);
       label.appendChild(box);
@@ -1491,7 +1844,8 @@
     if (!S) return;
     var q = S.questions[S.idx];
     if (!hasAnswer(q, S.answers[S.idx])) {
-      toast(q.type === 'fill' ? 'Type an answer first, then check it.' : 'Select at least one option, then check it.');
+      toast(q.type === 'fill' ? 'Type an answer first, then check it.'
+        : q.type === 'single' ? 'Select an option first, then check it.' : 'Select at least one option, then check it.');
       return;
     }
     S.checked[S.idx] = true;
@@ -1524,16 +1878,17 @@
     var pct = n ? Math.round(right / n * 100) : 0;
 
     showScreen('result', function () {
-      $('res-meta').textContent = S.set.eyebrow + ', ' +
+      $('res-meta').textContent = COURSE.code + ', ' + eyebrowOf(S.set, S) + ', ' +
         (S.retry ? 'missed questions' : S.set.generated ? 'paper generated ' + fmtDate(S.set.createdAt) : modeLabel(S.mode)) +
         (S.study ? ', instant feedback' : '') + (S.readOnly && S.date ? '. Taken ' + fmtDate(S.date) : '');
       $('res-set').textContent = 'on ' + S.set.title;
       $('res-line').textContent =
-        right + ' of ' + n + ' correct' + (S.timeUp ? ', marked when the hour ran out' : ' in ' + mmss(S.elapsed)) + '. ' +
+        right + ' of ' + n + ' correct' +
+        (S.timeUp ? ', marked when the ' + (S.limit === 3600 ? 'hour' : 'time') + ' ran out' : ' in ' + mmss(S.elapsed)) + '. ' +
         (pct >= 80 ? 'A strong pass.' : pct >= 60 ? 'A pass, with room to tighten up.' :
           'Below the pass mark. Go through the answers below, then retry the ones you missed.');
       $('btn-missed').hidden = right === n;
-      var gscope = scopeFor(baseOf(S.set), S.set.chapters);
+      var gscope = COURSE.generate ? scopeFor(baseOf(S.set), S.set.chapters) : null;
       $('btn-generate').hidden = !(gscope && genReady() && bookHas(gscope.chapters));
 
       var strip = $('res-strip');
@@ -1563,8 +1918,9 @@
       return true;
     });
     var groups = {};
+    var types = fmtOf(S.set).sections.length;
     S.questions.forEach(function (q, i) {
-      var key = q.type === 'fill' ? 'fill-in answers' : 'multiple-choice answers';
+      var key = types < 2 ? null : q.type === 'fill' ? 'fill-in answers' : 'multiple-choice answers';
       [key, q.tag ? q.tag.replace('Ch.', 'Chapter') + ' answers' : null].forEach(function (k) {
         if (!k) return;
         var g = groups[k] || (groups[k] = { label: k, got: 0, max: 0 });
@@ -1628,15 +1984,18 @@
       return { got: got, max: max };
     }
 
-    var f = tally(function (q) { return q.type === 'fill'; });
-    var m = tally(function (q) { return q.type === 'multi'; });
-    if (f.max) row('Fill in the blank', f.got, f.max);
-    if (m.max) row('Select all that apply', m.got, m.max);
+    // by question type, when the course has more than one; then by chapter or week
+    if (fmtOf(S.set).sections.length > 1) {
+      var f = tally(function (q) { return q.type === 'fill'; });
+      var m = tally(function (q) { return q.type === 'multi'; });
+      if (f.max) row('Fill in the blank', f.got, f.max);
+      if (m.max) row('Select all that apply', m.got, m.max);
+    }
 
     var tags = [];
     S.questions.forEach(function (q) { if (tags.indexOf(q.tag) < 0) tags.push(q.tag); });
     if (tags.length > 1) {
-      tags.sort().forEach(function (t) {
+      tags.sort(function (a, b) { return chOfTag(a) - chOfTag(b) || (a < b ? -1 : 1); }).forEach(function (t) {
         var x = tally(function (q) { return q.tag === t; });
         row(t.replace('Ch.', 'Chapter'), x.got, x.max);
       });
@@ -1833,6 +2192,21 @@
 
   $('sets').addEventListener('change', function (e) {
     var cb = e.target;
+    if (cb && cb.hasAttribute && cb.hasAttribute('data-pick')) {        // "Your own test": the weeks
+      var card = cb.closest('.paper');
+      var pset = card && findSet(card.getAttribute('data-set'));
+      if (!pset) return;
+      var ns = [];
+      Array.prototype.forEach.call(card.querySelectorAll('input[data-pick]'), function (x) { if (x.checked) ns.push(+x.value); });
+      var extra = {};
+      extra['pick:' + pset.id] = ns;
+      savePrefs(extra);
+      var fresh = pickCard(pset, SETS.indexOf(pset));
+      card.parentNode.replaceChild(fresh, card);
+      var again = fresh.querySelector('input[data-pick="' + cb.value + '"]');
+      if (again) again.focus();
+      return;
+    }
     if (!cb || !cb.hasAttribute || !cb.hasAttribute('data-ch')) return;
     var picked = [];
     Array.prototype.forEach.call($('sets').querySelectorAll('input[data-ch]'), function (x) {
@@ -1977,14 +2351,23 @@
   $('multi-list').addEventListener('change', function (e) {
     if (!S) return;
     var cb = e.target;
-    if (!cb || cb.type !== 'checkbox') return;
-    var arr = (S.answers[S.idx] || []).slice();
-    var at = arr.indexOf(cb.value);
-    if (cb.checked && at < 0) arr.push(cb.value);
-    if (!cb.checked && at >= 0) arr.splice(at, 1);
-    S.answers[S.idx] = arr.sort();
+    if (!cb || (cb.type !== 'checkbox' && cb.type !== 'radio')) return;
+    if (cb.type === 'radio') {
+      S.answers[S.idx] = cb.checked ? [cb.value] : [];
+    } else {
+      var arr = (S.answers[S.idx] || []).slice();
+      var at = arr.indexOf(cb.value);
+      if (cb.checked && at < 0) arr.push(cb.value);
+      if (!cb.checked && at >= 0) arr.splice(at, 1);
+      S.answers[S.idx] = arr.sort();
+    }
     updateProgress();
     saveSoon();
+  });
+
+  $('courses').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-course]') : null;
+    if (b) setCourse(b.getAttribute('data-course'));
   });
 
   $('res-filters').addEventListener('click', function (e) {
@@ -2006,6 +2389,17 @@
       if (S.study && !S.checked[S.idx]) checkCurrent();
       else nextOrGrade();
     }
+    // A to E picks an option (or toggles one, where two or three are right)
+    else if (/^[a-e]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      var q = S.questions[S.idx];
+      if (q.type === 'fill' || S.readOnly || S.finished || (S.study && S.checked[S.idx])) return;
+      var input = $('multi-list').querySelectorAll('input')[LETTERS.indexOf(e.key.toUpperCase())];
+      if (!input) return;
+      e.preventDefault();
+      input.checked = input.type === 'radio' ? true : !input.checked;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      try { input.focus({ preventScroll: true }); } catch (x) { input.focus(); }
+    }
   });
 
   window.addEventListener('beforeunload', function () { if (S && !S.finished && !S.readOnly) save(); });
@@ -2017,12 +2411,21 @@
   window.KernelApp = { toast,
     goHome: function () { if (current === 'quiz') leave(); else showHome(); },
     screen: function () { return current; },
-    scope: function () { if (current === 'home') openScope(); }
+    scope: function () { if (current === 'home' && COURSE.scope) openScope(); },
+    course: courseInfo,
+    courses: function () { return COURSES.map(function (c) { return { id: c.id, code: c.code, name: c.name }; }); },
+    setCourse: function (id) { if (current === 'home') setCourse(id); }
   };
 
+  // ?course=dcit323 opens that course (and remembers it); otherwise the last one used
   applyPrefs();
+  var asked = /[?&]course=([\w-]+)/.exec(location.search);
+  var startCourse = asked && courseById(asked[1]) ? asked[1] : prefs().course;
+  useCourse(startCourse);
+  if (asked && courseById(asked[1])) savePrefs({ course: COURSE.id });
   renderHeroGantt();
   renderHome();
+  onNewDay();
   if (window.KernelGen) {
     window.KernelGen.status().then(function (st) {
       GENSTATE.book = st.book;

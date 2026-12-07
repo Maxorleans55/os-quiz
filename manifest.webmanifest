@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Kernel Exam: Operating System Concepts",
-  "short_name": "Kernel Exam",
-  "description": "Self-marked operating systems exams from Operating System Concepts: 40 fill-in and 20 multiple-choice questions in an hour, with Ada, your 3D guide.",
+  "name": "DCIT Prep: practice papers for DCIT courses",
+  "short_name": "DCIT Prep",
+  "description": "Self-marked, timed practice papers for DCIT courses: DCIT 301 Operating Systems and DCIT 323 Multimedia and Web Design.",
   "start_url": "./?source=app",
   "scope": "./",
   "display": "standalone",

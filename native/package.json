@@ -2,7 +2,7 @@
   "name": "kernel-exam-native",
   "version": "1.0.0",
   "private": true,
-  "description": "Kernel Exam as an Android and iOS app: the website bundled with Capacitor",
+  "description": "DCIT Prep as an Android and iOS app: the website bundled with Capacitor",
   "type": "module",
   "scripts": {
     "web": "node scripts/copy-web.mjs",

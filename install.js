@@ -1,5 +1,5 @@
 /* ============================================================
-   Install Kernel Exam as an app
+   Install DCIT Prep as an app
    - registers the service worker (sw.js), so the app opens and
      the built-in papers work offline once it has been visited
    - invites people to install it, the way their browser allows:
@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'kernel-exam/v2:install';
-  const APK_URL = 'https://github.com/Maxorleans55/os-quiz/releases/download/android/kernel-exam.apk';
+  const APK_URL = 'https://github.com/Maxorleans55/os-quiz/releases/download/android/dcit-prep.apk';
   const HOME = 'https://os-quiz-sage.vercel.app';   // the address in the manifest's related_applications
   const SNOOZE_DAYS = 14;
 
@@ -58,7 +58,7 @@
       if (!e.data || e.data.type !== 'kernel-exam:updated') return;
       const launch = window.KernelLaunch;
       (launch ? launch.done : Promise.resolve()).then(() => {
-        setTimeout(() => toast('Kernel Exam has been updated. Close and reopen it to get the new version.'), 600);
+        setTimeout(() => toast('DCIT Prep has been updated. Close and reopen it to get the new version.'), 600);
       });
     });
   }
@@ -76,7 +76,7 @@
     banner.innerHTML =
       '<img src="img/icons/icon-192.png" alt="" width="48" height="48">' +
       '<div class="ib-text">' +
-        '<strong id="install-banner-title">Install Kernel Exam</strong>' +
+        '<strong id="install-banner-title">Install DCIT Prep</strong>' +
         '<p>Open it from your home screen, and practise the built-in papers even offline.</p>' +
       '</div>' +
       '<div class="ib-actions">' +
@@ -107,18 +107,18 @@
   function sheetHTML(m) {
     const head =
       '<header class="is-head"><img src="img/icons/apple-touch-icon.png" alt="" width="52" height="52">' +
-      '<div><h2 id="install-sheet-title">Install Kernel Exam</h2><p>It takes a few seconds and works offline afterwards.</p></div></header>';
+      '<div><h2 id="install-sheet-title">Install DCIT Prep</h2><p>It takes a few seconds and works offline afterwards.</p></div></header>';
     let steps;
     if (m === 'ios') {
       steps =
         '<li><span class="is-glyph">' + icon('share') + '</span><span>Tap the <strong>Share</strong> button: at the bottom of Safari on iPhone, at the top on iPad.</span></li>' +
         '<li><span class="is-glyph">' + icon('square-plus') + '</span><span>Scroll down the list and choose <strong>Add to Home Screen</strong>.</span></li>' +
-        '<li><span class="is-glyph">' + icon('check') + '</span><span>Tap <strong>Add</strong>. Kernel Exam now opens from your home screen like an app.</span></li>';
+        '<li><span class="is-glyph">' + icon('check') + '</span><span>Tap <strong>Add</strong>. DCIT Prep now opens from your home screen like an app.</span></li>';
     } else {
       steps =
         '<li><span class="is-glyph">' + icon('ellipsis-vertical') + '</span><span>Open your browser\'s <strong>menu</strong>, usually the three dots at the top right.</span></li>' +
         '<li><span class="is-glyph">' + icon('smartphone') + '</span><span>Choose <strong>Install app</strong> or <strong>Add to Home screen</strong>.</span></li>' +
-        '<li><span class="is-glyph">' + icon('check') + '</span><span>Confirm. Kernel Exam now opens from your home screen like an app.</span></li>';
+        '<li><span class="is-glyph">' + icon('check') + '</span><span>Confirm. DCIT Prep now opens from your home screen like an app.</span></li>';
     }
     const apk = m === 'android'
       ? '<p class="is-apk">Prefer a regular Android app? <a href="' + APK_URL + '" rel="noopener">Download the APK</a> and open it (your phone may ask you to allow installs from your browser first).</p>'
@@ -147,7 +147,7 @@
       if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
       return true;
     }
-    toast(standalone() || native ? 'Kernel Exam is already installed here.' : 'This browser can\'t install apps. Try Chrome, Edge or Safari.');
+    toast(standalone() || native ? 'DCIT Prep is already installed here.' : 'This browser can\'t install apps. Try Chrome, Edge or Safari.');
     return false;
   }
 
@@ -170,7 +170,7 @@
     deferred = null;
     save({ installed: true });
     refresh();
-    toast('Kernel Exam is installed. Open it from your home screen or app list.');
+    toast('DCIT Prep is installed. Open it from your home screen or app list.');
   });
   if (btnTop) btnTop.addEventListener('click', open);
 
