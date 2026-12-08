@@ -3,6 +3,9 @@
    question bank file (data-dcit323.js shows the shape for single-answer multiple choice) and an
    entry below.
 
+   generate: 'book'  Gemini writes papers from the textbook PDF the student loads (DCIT 301)
+             'weeks' Gemini writes tests on any weeks from the course's bank (DCIT 323): just a key
+
    format.sections, in the order they appear in a paper:
      type   fill (type the missing term), multi (two or three right options), single (one right option)
      n      questions of that type in a full paper
@@ -74,7 +77,7 @@
       name: 'Operating Systems',
       unit: 'chapter',
       history: 'history',            // the original key, so attempts from before courses stay put
-      generate: true,                // new papers from the textbook PDF with Gemini
+      generate: 'book',              // new papers with Gemini from the textbook PDF
       scope: { chapters: [1, 2, 3, 4, 6], by: 'TA Alex' },
       format: {
         minutes: 60,
@@ -100,6 +103,8 @@
       name: 'Multimedia and Web Design',
       unit: 'week',
       history: 'history:dcit323',
+      generate: 'weeks',             // new questions with Gemini on any weeks: only a key is needed
+      bank: window.DCIT323_BANK,     // its questions, answers and notes are what Gemini works from
       exam: {
         label: 'IA', date: '2026-12-08', covers: 'lecture weeks 1 to 5',
         note: 'The IA is 50 multiple-choice questions in an hour.'
@@ -116,7 +121,8 @@
         title: 'Revise multimedia and web design week by week.',
         lede: 'Self-marked papers from the lecture slides for weeks 1 to 5: 50 multiple-choice questions ' +
           'with one right answer each, in one hour, like the IA. Every attempt draws a different mix. ' +
-          'Each week has its own test too, or pick just the weeks you want.',
+          'Each week has its own test too, or pick just the weeks you want. Add a free Gemini key and ' +
+          'Gemini writes new questions on any of them.',
         gantt: 'Lecture weeks, read like a Gantt chart. Pick a week to jump to its test.',
         colophon: 'Questions follow the DCIT 323 lecture slides for weeks 1 to 5. ' +
           'Progress and past attempts stay in this browser.'

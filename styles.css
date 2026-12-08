@@ -498,6 +498,7 @@ body.is-ready:not(.gantt-played) .burst { animation: burst-run 0.6s var(--ease-o
 
 .gen {
   margin: 0 0 56px;
+  scroll-margin-top: 88px;          /* opened from a card's Generate button: keep its title clear of the top bar */
   background: var(--surface);
   border-radius: var(--r-lg);
   box-shadow: var(--shadow-card);
@@ -561,6 +562,9 @@ body.is-ready:not(.gantt-played) .burst { animation: burst-run 0.6s var(--ease-o
   background: var(--ink); color: #fff;
   font-family: var(--display); font-weight: 700; font-size: 16px;
 }
+.gen.is-key-only .gen-steps { grid-template-columns: minmax(0, 1fr); max-width: 640px; }   /* DCIT 323: the key is the only step */
+.gen.is-key-only .gen-step { padding-left: 22px; }
+.gen.is-key-only .gen-step::before { display: none; }
 .gen-step h3 { margin: 2px 0 0; font-family: var(--display); font-weight: 700; font-size: 19px; display: inline-flex; align-items: center; gap: 8px; }
 .gen-step h3 .icon { color: var(--run); }
 .key-help {

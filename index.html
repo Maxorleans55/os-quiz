@@ -157,11 +157,11 @@
 
     <details class="gen" id="gen" open>
       <summary class="gen-summary">
-        <span class="gen-sum-title"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg>New questions from your textbook</span>
+        <span class="gen-sum-title"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"></use></svg><span id="gen-sum-text">New questions from your textbook</span></span>
         <span class="gen-sum-status" id="gen-sum-status">Not set up</span>
       </summary>
       <div class="gen-body">
-        <p class="gen-lede">
+        <p class="gen-lede" id="gen-lede">
           Load your PDF of <cite>Operating System Concepts</cite> once and add a free Gemini API key.
           Each time you press Generate, Gemini writes a new paper from the chapter text: 40 fill-in
           and 20 multiple-choice questions, checked before you see them, and different from the
@@ -208,7 +208,7 @@
               <select id="key-model"></select>
               <button type="button" class="btn quiet sm" id="key-forget"><svg class="icon" aria-hidden="true"><use href="#i-trash-2"></use></svg><span class="btn-label">Remove key</span></button>
             </div>
-            <p class="step-fine">
+            <p class="step-fine" id="key-fine">
               Your key is saved in this browser only. Each paper uses two to four requests, and Google may
               use free-tier requests to improve its products.
             </p>
