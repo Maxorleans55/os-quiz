@@ -9,7 +9,7 @@
    - pictures, icons, fonts, the 3D model, Ada's motions and pdf.js: saved on first use, served
      from the cache and refreshed in the background
    - anything from other sites (Gemini) is left to the browser as usual */
-const CACHE = 'kernel-exam-v7';     // the kernel-exam- prefix predates the DCIT Prep name; kept so old caches are cleared
+const CACHE = 'kernel-exam-v8';     // the kernel-exam- prefix predates the DCIT Prep name; kept so old caches are cleared
 const SHELL = ['./', 'launch.js', 'styles.css', 'app.js', 'data.js', 'data-dcit323.js', 'courses.js', 'generator.js', 'guide.js', 'guide-stage.js', 'install.js',
   'manifest.webmanifest', 'img/icons/mark.svg', 'img/icons/icon-192.png', 'img/icons/apple-touch-icon.png', 'img/ada-avatar.webp', 'img/ada-hero.webp',
   'vendor/fonts/bricolage-grotesque-latin-opsz-normal.woff2', 'vendor/fonts/atkinson-hyperlegible-next-latin-400-normal.woff2',

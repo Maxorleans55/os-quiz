@@ -1,5 +1,6 @@
 /* ============================================================
-   DCIT Prep — question generator (DCIT 301 papers from the textbook PDF)
+   DCIT Prep — question generator
+   DCIT 301, papers from the textbook PDF:
    1. Reads the user's own PDF of Operating System Concepts in the
       browser with pdf.js, finds chapters from the running headers
       ("184 Chapter 4 Threads", "4.6 Threading Issues 183") and keeps
@@ -7,6 +8,11 @@
       only chapter text is sent to Gemini when a paper is generated.
    2. Asks Gemini for 40 fill-in + 20 multiple-choice questions, in
       parts, and checks every question before the quiz sees it.
+   DCIT 323, tests from the lecture weeks (generateQuestions):
+   Nothing to load. The app passes each week's notes, built from the
+   question bank (every question, its answer and its note), and Gemini
+   writes new single-answer questions on them, one request per part of
+   a week, checked the same way.
    ============================================================ */
 (function () {
   'use strict';
@@ -525,10 +531,10 @@
         maxOutputTokens: ctx.maxOut,
         seed: Math.floor(Math.random() * 2147483647)
       };
-      if (cfg.schema) gc.responseJsonSchema = SCHEMA;
+      if (cfg.schema) gc.responseJsonSchema = ctx.schema || SCHEMA;
       if (cfg.thinking) gc.thinkingConfig = { thinkingLevel: 'LOW' };
       var body = {
-        systemInstruction: { parts: [{ text: SYSTEM }] },
+        systemInstruction: { parts: [{ text: ctx.system || SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: gc
       };
@@ -575,7 +581,11 @@
   var FATAL = { abort: 1, key: 1, daily: 1, forbidden: 1, model: 1, nobook: 1, nokey: 1 };
 
   function runPart(ctx, part, nf, nm) {
-    var prompt = buildPrompt(part, nf, nm, ctx.avoidFor(part));
+    return runPrompt(ctx, buildPrompt(part, nf, nm, ctx.avoidFor(part)));
+  }
+
+  // One request, tried up to three times: a rate limit waits as long as Gemini asks.
+  function runPrompt(ctx, prompt) {
     var tries = 0;
     function go() {
       tries++;
@@ -656,7 +666,7 @@
 
   /* ---------------- checking ---------------- */
 
-  var LETTER_REF = /\b(?:options?|choices?|answers?)\s+[A-E]\b|\b[A-E]\s*(?:,|and|or)\s*[A-E]\b|\([A-E]\)/;
+  var LETTER_REF = /\b(?:[Oo]ptions?|[Cc]hoices?|[Aa]nswers?)\s+[A-E]\b|\b[A-E]\s*(?:,|and|or)\s*[A-E]\b|\([A-E]\)/;
   var BAD_OPTION = /\b(?:all|none|both) of the (?:above|options|following)\b|\b(?:options?|choices?)\s+[A-E]\b/i;
 
   function cleanSec(s, ctx) {
@@ -895,6 +905,239 @@
     });
   }
 
+  /* ---------------- DCIT 323: tests from the lecture weeks ---------------- */
+
+  var PER_PART = 13;          // most questions one request is asked for, before the spares
+  var CONCURRENCY_WEEKS = 3;  // the requests are small, so three at a time stays under the free tier's limit
+
+  var SCHEMA_SINGLE = {
+    type: 'object',
+    properties: {
+      questions: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            question: { type: 'string' },
+            options: {
+              type: 'array', minItems: 4, maxItems: 4,
+              items: {
+                type: 'object',
+                properties: { text: { type: 'string' }, correct: { type: 'boolean' } },
+                required: ['text', 'correct']
+              }
+            },
+            note: { type: 'string', description: 'One sentence explaining the right answer' }
+          },
+          required: ['question', 'options', 'note']
+        }
+      }
+    },
+    required: ['questions']
+  };
+
+  function weekSystem(subject) {
+    return 'You write exam questions for ' + subject + ', a university course. ' +
+      'Base every question only on the lecture notes you are given. ' +
+      'Write in your own words. Reply with JSON only.';
+  }
+
+  function buildWeekPrompt(part, n, subject, avoid) {
+    var L = [];
+    L.push('LECTURE NOTES');
+    L.push(subject + ', week ' + part.wk + ': ' + part.title);
+    if (part.topics) L.push('Topics: ' + part.topics);
+    L.push('Each note is a question students already practise (Q), its answer, and why.');
+    L.push('<<<');
+    part.facts.forEach(function (f, i) {
+      L.push((i + 1) + '. Q: ' + str(f.q).trim() + ' | Answer: ' + str(f.a).trim() + ' | Why: ' + str(f.note).trim());
+    });
+    L.push('>>>');
+    L.push('');
+    L.push('TASK');
+    L.push('Write exactly ' + n + ' new multiple-choice questions on these notes, for students revising week ' + part.wk + ' for their interim assessment.');
+    L.push('');
+    L.push('Every question:');
+    L.push('- Has exactly 4 options, and exactly one of them is correct ("correct": true). The other three are plausible but clearly wrong according to the notes.');
+    L.push('- Is answered by the notes. Do not test anything they do not cover.');
+    L.push('- Differs from the questions in the notes: test the idea another way. Give a description and ask for the term, describe a short scenario, show a command or a line of code and ask what it does, ask which statement is true, or compare two ideas.');
+    L.push('- Has options of similar length and style, so the right one does not stand out. Never use "all of the above", "none of the above", or options that refer to other options.');
+    L.push('- Writes commands, code and file names exactly as they are typed, in plain text without Markdown.');
+    L.push('- "note" is one sentence of at most 30 words that explains why the right answer is right. Never refer to options by letter or position.');
+    L.push('Spread the questions over the whole list of notes and use your own words.');
+    if (avoid.length) {
+      L.push('');
+      L.push('These questions were generated before. Write different ones:');
+      avoid.forEach(function (a) { L.push('  * ' + a); });
+    }
+    return L.join('\n');
+  }
+
+  // One right option of four, like the IA. A fifth option is dropped (never the right one).
+  function cleanSingle(m, part) {
+    var q = str(m && (m.question || m.q)).replace(/\s+/g, ' ').trim();
+    if (q.length < 12 || q.length > 420) return null;
+    var opts = (Array.isArray(m.options) ? m.options : []).map(function (o) {
+      return typeof o === 'string' ? { text: o.replace(/\s+/g, ' ').trim(), correct: false }
+        : { text: str(o && o.text).replace(/\s+/g, ' ').trim(), correct: !!o && (o.correct === true || o.correct === 'true') };
+    }).filter(function (o) { return o.text; });
+    if (opts.filter(function (o) { return o.correct; }).length !== 1) return null;
+    if (opts.length > 4) {
+      var spare = shuffle(opts.filter(function (o) { return !o.correct; })).slice(3);
+      opts = opts.filter(function (o) { return spare.indexOf(o) < 0; });
+    }
+    if (opts.length !== 4) return null;
+    var keys = opts.map(function (o) { return squeeze(o.text); });
+    if (keys.some(function (k, i) { return !k || keys.indexOf(k) !== i; })) return null;
+    if (opts.some(function (o) { return o.text.length > 220 || BAD_OPTION.test(o.text) || LETTER_REF.test(o.text); })) return null;
+    var at = 0;
+    opts.forEach(function (o, i) { if (o.correct) at = i; });
+    return {
+      wk: part.wk, q: q,
+      options: opts.map(function (o) { return o.text; }),
+      correct: 'ABCD'.charAt(at),
+      note: cleanNote(m.note, '')
+    };
+  }
+
+  function checkSingle(json, part, ctx) {
+    var out = { single: [], dropped: 0 };
+    var list = Array.isArray(json && json.questions) ? json.questions : Array.isArray(json) ? json : [];
+    list.forEach(function (m) {
+      var q = cleanSingle(m, part);
+      if (q && ctx.take(q.q)) out.single.push(q); else out.dropped++;
+    });
+    return out;
+  }
+
+  // Share the questions out equally over the weeks, like the IA's ten per week; weeks with more
+  // notes take any remainder. A week asked for more than PER_PART is cut into parts, each with
+  // its own run of the week's notes, so the requests cover different material.
+  function planWeeks(weeks, count) {
+    var k = weeks.length;
+    var quota = weeks.map(function () { return Math.floor(count / k); });
+    var order = weeks.map(function (w, i) { return i; })
+      .sort(function (a, b) { return weeks[b].facts.length - weeks[a].facts.length; });
+    for (var r = 0; r < count % k; r++) quota[order[r]]++;
+    var parts = [];
+    weeks.forEach(function (w, i) {
+      var pieces = Math.max(1, Math.min(Math.ceil(quota[i] / PER_PART), Math.floor(w.facts.length / 6)));
+      var size = Math.ceil(w.facts.length / pieces);
+      var mine = [];
+      for (var p = 0; p < pieces; p++) {
+        var facts = w.facts.slice(p * size, (p + 1) * size);
+        if (!facts.length) continue;
+        mine.push({ week: i, wk: w.n, title: w.title, topics: w.topics || '', facts: facts, words: facts.length, n: 0 });
+      }
+      allocate(mine, 'n', quota[i]);
+      parts.push.apply(parts, mine.filter(function (p) { return p.n > 0; }));
+    });
+    return { parts: parts, quota: quota };
+  }
+
+  // opts: { weeks: [{ n, title, topics, facts: [{ q, a, note }] }], count, subject,
+  //         avoid: [{ wk, q, gen }] (questions not to repeat; gen marks ones generated before), signal }
+  function generateQuestions(opts, onProgress) {
+    var signal = opts.signal;
+    var report = function (o) { if (onProgress) onProgress(o); };
+    var stored = lsGet('gemini', null);
+    if (!stored || !stored.key) return Promise.reject(fail('Add your Gemini API key first.', 'nokey'));
+    var weeks = (opts.weeks || []).filter(function (w) { return w && w.facts && w.facts.length; });
+    if (!weeks.length) return Promise.reject(fail('There are no lecture notes for those weeks.', 'nonotes'));
+    var count = Math.max(1, opts.count || 50);
+    var subject = opts.subject || 'DCIT 323 Multimedia and Web Design';
+    var model = stored.model || FALLBACK_MODEL;
+    var listed = (stored.models || []).filter(function (m) { return m.id === model; })[0];
+    var avoid = opts.avoid || [];
+    var ctx = {
+      key: stored.key, model: model, signal: signal,
+      maxOut: Math.min(32768, (listed && listed.out) || 32768),
+      schema: SCHEMA_SINGLE, system: weekSystem(subject),
+      take: makeDeduper(avoid),
+      note: function (msg) { report({ note: msg }); }
+    };
+    // questions generated before for this week; the bank's own are in the notes already
+    function before(wk) {
+      return shuffle(avoid.filter(function (a) { return a.gen && a.wk === wk; })).slice(0, 30).map(function (a) {
+        var s = str(a.q).replace(/\s+/g, ' ').trim();
+        return s.length > 160 ? s.slice(0, 157) + '…' : s;
+      });
+    }
+
+    var plan = planWeeks(weeks, count);
+    var parts = plan.parts;
+    var got = parts.map(function () { return []; });
+    var dropped = 0, failedParts = 0, done = 0, lastError = null;
+    report({ stage: 'write', done: 0, total: parts.length, model: model });
+
+    function runAndCheck(i, n) {
+      return runPrompt(ctx, buildWeekPrompt(parts[i], n, subject, before(parts[i].wk))).then(function (json) {
+        var r = checkSingle(json, parts[i], ctx);
+        got[i].push.apply(got[i], r.single);
+        dropped += r.dropped;
+      }, function (e) {
+        if (FATAL[e.kind]) throw e;
+        lastError = e;
+        failedParts++;
+        ctx.note('One part failed (' + e.message + ') The other parts will cover for it.');
+      });
+    }
+
+    function partsOf(i) { return parts.map(function (p, j) { return j; }).filter(function (j) { return parts[j].week === i; }); }
+    function weekCount(i) { return partsOf(i).reduce(function (a, j) { return a + got[j].length; }, 0); }
+
+    var first = parts.map(function (p, i) {
+      return function () {
+        return runAndCheck(i, p.n + extra(p.n, 2)).then(function () {
+          done++;
+          report({ stage: 'write', done: done, total: parts.length });
+        });
+      };
+    });
+
+    // A week still short asks again, from the part that came up shortest.
+    function topUp(round) {
+      var needs = weeks.map(function (w, i) { return Math.max(0, plan.quota[i] - weekCount(i)); });
+      var need = needs.reduce(function (a, b) { return a + b; }, 0);
+      if (!need || round > 2) return Promise.resolve();
+      report({ stage: 'topup', round: round, need: need });
+      var tasks = [];
+      needs.forEach(function (k, i) {
+        if (!k) return;
+        var j = partsOf(i).sort(function (a, b) {
+          return (got[a].length - parts[a].n) - (got[b].length - parts[b].n);
+        })[0];
+        tasks.push(function () { return runAndCheck(j, k + extra(k, 2)); });
+      });
+      return pool(tasks, CONCURRENCY_WEEKS, signal).then(function () { return topUp(round + 1); });
+    }
+
+    return pool(first, CONCURRENCY_WEEKS, signal).then(function () {
+      if (failedParts >= parts.length && lastError) throw lastError;   // nothing worked: say why
+      return topUp(1);
+    }).then(function () {
+      report({ stage: 'check' });
+      // each week's share first; a week that is still short is made up from the others' spares
+      var picked = [], spare = [];
+      weeks.forEach(function (w, i) {
+        var lists = partsOf(i).map(function (j) { return got[j]; });
+        var take = pickQuota(lists, partsOf(i).map(function (j) { return parts[j].n; }), plan.quota[i]);
+        picked = picked.concat(take);
+        [].concat.apply([], lists).forEach(function (q) { if (take.indexOf(q) < 0) spare.push(q); });
+      });
+      if (picked.length < count) picked = picked.concat(shuffle(spare).slice(0, count - picked.length));
+      if (picked.length < Math.min(10, count)) {
+        if (lastError) throw lastError;
+        throw fail('Gemini did not write enough usable questions (' + picked.length + '). Try again, or choose another model in the settings.', 'few');
+      }
+      picked.forEach(function (q, i) { q.id = 'g' + (i < 9 ? '0' : '') + (i + 1); });
+      return {
+        single: picked, model: model, weeks: weeks.map(function (w) { return w.n; }),
+        createdAt: Date.now(), dropped: dropped, failedParts: failedParts, parts: parts.length
+      };
+    });
+  }
+
   /* ---------------- generated papers ---------------- */
 
   function listPapers() {
@@ -960,10 +1203,12 @@
     setModel: setModel,
     forgetKey: forgetKey,
     generatePaper: generatePaper,
+    generateQuestions: generateQuestions,
     listPapers: listPapers,
     savePaper: savePaper,
     chat: chat,
     // exposed for tests
-    _internal: { toLines: toLines, headerOf: headerOf, planParts: planParts, cleanFill: cleanFill, cleanMulti: cleanMulti, loadBook: loadBook }
+    _internal: { toLines: toLines, headerOf: headerOf, planParts: planParts, cleanFill: cleanFill, cleanMulti: cleanMulti,
+      cleanSingle: cleanSingle, planWeeks: planWeeks, buildWeekPrompt: buildWeekPrompt, loadBook: loadBook }
   };
 })();

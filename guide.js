@@ -49,7 +49,7 @@ const KB = [
     a: (c) => "Hi! I'm Ada, your guide to DCIT Prep. You're on " + c.code + ' ' + c.name + '. Ask me how the papers work, how marking works, or how to switch course.', g: 'wave' },
   { keys: ['what is this', 'what can', 'app do', 'dcit prep', 'kernel exam', 'how does this work', 'how does it work', 'use this app', 'help', 'what do i do'],
     a: (c) => c.id === 'dcit323'
-      ? 'DCIT Prep gives you timed, self-marked practice papers for your DCIT courses. For DCIT 323 the IA practice paper has 50 multiple-choice questions from lecture weeks 1 to 5 in an hour, and every attempt is a different mix.'
+      ? 'DCIT Prep gives you timed, self-marked practice papers for your DCIT courses. For DCIT 323 the IA practice paper has 50 multiple-choice questions from lecture weeks 1 to 5 in an hour, and every attempt is a different mix. With a free Gemini key, Gemini can also write new questions on any week.'
       : 'DCIT Prep gives you timed, self-marked practice papers for your DCIT courses. For DCIT 301 each paper has 40 fill-in and 20 multiple-choice questions in an hour, and with your PDF and a free Gemini key you can generate a fresh paper from any chapter.',
     g: 'explain' },
   { keys: ['course', 'courses', 'switch course', 'change course', 'other course', 'dcit 301', 'dcit301', 'dcit 323', 'dcit323', 'operating systems', 'web design', 'multimedia'],
@@ -72,7 +72,7 @@ const KB = [
     a: 'Every lecture week has its own 20-question test, in 24 minutes. To mix just some weeks, tick them on the Your own test card: you get 50 questions in an hour, shared out over those weeks.',
     g: 'pointDown', show: '#paper-dcit323-pick', course: 'dcit323' },
   { keys: ['slides', 'lecture', 'lecturer', 'where questions', 'where do the questions', 'source', 'dr soli'],
-    a: 'The DCIT 323 questions were written from the lecture slides for weeks 1 to 5: the web and HTTP, Git and JavaScript, TypeScript, Node.js and npm, and building an API. Each answer comes with a short note.',
+    a: 'The DCIT 323 questions were written from the lecture slides for weeks 1 to 5: the web and HTTP, Git and JavaScript, TypeScript, Node.js and npm, and building an API. Each answer comes with a short note. You never upload the slides, not even to generate new questions.',
     g: 'explain', course: 'dcit323' },
   { keys: ['start', 'begin', 'take a paper', 'take the exam', 'take a test', 'practice', 'practise', 'first paper'],
     a: (c) => c.id === 'dcit323'
@@ -88,25 +88,29 @@ const KB = [
     a: 'Turn on Instant feedback before you start and you can check each answer as you go. Otherwise the whole paper is marked at the end, like a real exam.', g: 'pointUp', show: '.switch' },
   { keys: ['generate', 'new questions', 'new paper', 'fresh', 'different questions', 'same questions', 'more questions'],
     a: 'Press Generate a new paper. Gemini reads the chapter from your PDF and writes 40 fill-in and 20 multiple-choice questions, and every one is checked before you see it. It takes one to three minutes.', g: 'explain', show: '.gen-btn', course: 'dcit301' },
-  { keys: ['generate', 'new questions', 'new paper', 'fresh', 'different questions', 'same questions', 'more questions', 'repeat'],
-    a: 'You never need to generate for DCIT 323: the bank has over 400 questions from the slides, and every attempt draws a new mix, the ones you have seen least first.', g: 'explain', course: 'dcit323' },
+  { keys: ['generate', 'new questions', 'new paper', 'new test', 'fresh', 'different questions', 'same questions', 'more questions', 'repeat', 'generate with gemini'],
+    a: 'Press Generate with Gemini on any test. Gemini writes new questions on its weeks in the IA’s style, one right answer out of four, and I check every one before you see it. It needs a free Gemini key and takes about a minute.',
+    g: 'explain', show: '#paper-dcit323-ia .gen-btn', course: 'dcit323' },
   { keys: ['key', 'api key', 'gemini', 'gemini key', 'need a key', 'need a gemini key', 'need key'],
-    a: 'You don’t need a key for DCIT 323: every paper comes from the built-in bank. A free Gemini key only lets me answer any question you type, and lets DCIT 301 write papers from the textbook.',
+    a: 'You don’t need a key for the built-in DCIT 323 tests. A free Gemini key lets Gemini write new questions on any week for you, and lets me answer any question you type.',
     g: 'explain', course: 'dcit323', action: { label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' } },
   { keys: ['key', 'api key', 'gemini', 'google ai studio', 'ai studio', 'get a key', 'create key', 'create a key', 'api', 'google studio'],
-    a: "A Gemini key is free. Tap Open Google AI Studio, sign in with your Google account, press Create API key and copy it. Then paste it in the DCIT 301 setup panel and press Save key. With a key I can answer almost any question.", g: 'pointUp',
+    a: "A Gemini key is free. Tap Open Google AI Studio, sign in with your Google account, press Create API key and copy it. Then paste it in the setup panel above the papers and press Save key. With a key I can answer almost any question.", g: 'pointUp',
     action: { label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' }, show: '#step-key' },
   { keys: ['key safe', 'store my key', 'where is my key', 'share my key', 'remove key', 'delete key', 'is my key'],
-    a: 'Your key is saved only in this browser and is sent only to Google. Remove it any time with Remove key in the DCIT 301 setup panel.', g: 'nod' },
+    a: 'Your key is saved only in this browser and is sent only to Google. Remove it any time with Remove key in the setup panel above the papers.', g: 'nod' },
   { keys: ['free', 'cost', 'pay', 'money', 'price', 'quota', 'limit', 'daily', 'how much'],
     a: (c) => c.id === 'dcit323'
-      ? 'DCIT Prep is free, and the DCIT 323 papers need no key at all.'
+      ? 'DCIT Prep is free, and the built-in DCIT 323 tests need no key. Generating new questions uses the free Gemini tier: a week test takes two requests and the IA paper five.'
       : "The free Gemini tier is enough. Each paper uses two to four requests. If you reach the daily limit, it resets at midnight Pacific time, or you can choose another model.",
     g: 'explain' },
   { keys: ['pdf', 'textbook', 'book', 'load', 'upload', 'file', 'chapters found', 'silberschatz'],
     a: "Open New questions from your textbook and choose your PDF of Operating System Concepts. I read it right in your browser, it's never uploaded, and I find every chapter by myself.", g: 'pointUp', show: '#step-book', course: 'dcit301' },
   { keys: ['privacy', 'private', 'uploaded', 'my data', 'stored', 'data', 'safe'],
-    a: "Everything stays in this browser: your answers, your history, and for DCIT 301 your PDF's chapter text and your key. Only the chapter text you generate from is sent to Gemini.", g: 'nod' },
+    a: (c) => c.id === 'dcit323'
+      ? 'Everything stays in this browser: your answers, your history and your key. When you generate, only the notes for the weeks you chose are sent to Gemini.'
+      : "Everything stays in this browser: your answers, your history, and for DCIT 301 your PDF's chapter text and your key. Only the chapter text you generate from is sent to Gemini.",
+    g: 'nod' },
   { keys: ['scope', 'exam scope', 'change scope', 'ta alex', 'alex', 'which chapters', 'what chapters', 'chapters for the exam',
       'on the exam', 'in the exam', 'examinable', 'syllabus', 'exam cover', 'covered in class', 'add chapter', 'remove chapter'],
     a: "TA Alex said in class that the exam covers chapters 1 to 4 and 6, so that's the scope here. You can change it with Change scope above the papers, for example to practise chapter 5, but anything outside TA Alex's scope may not come up in the exam.",
@@ -128,11 +132,13 @@ const KB = [
     a: 'The strip above each question is your whole paper, one slice per question. Tap any slice to jump to it, or use the arrow keys. On a keyboard, A to E picks an option.', g: 'explain' },
   { keys: ['accurate', 'wrong answer', 'mistake in', 'trust', 'reliable', 'error in question', 'incorrect question'],
     a: (c) => c.id === 'dcit323'
-      ? 'Every DCIT 323 question was written from the lecture slides, and its note explains the answer. If one looks off, check that week’s slides and trust them.'
+      ? 'The built-in DCIT 323 questions were written from the lecture slides, and each note explains the answer. Gemini writes generated ones from those same notes and I check them, but if one looks off, check that week’s slides and trust them.'
       : "Gemini writes the questions and I check them automatically: every answer must appear in the chapter, and the format must be right. If one looks off, its note gives the section, so check the book there.",
     g: 'think' },
   { keys: ['slow', 'taking long', 'stuck', 'loading', 'waiting'],
     a: 'Generating usually takes one to three minutes because Gemini writes 60 questions. If Gemini asks us to slow down, I wait and retry by myself. You can press Stop at any time.', g: 'think', course: 'dcit301' },
+  { keys: ['slow', 'taking long', 'stuck', 'loading', 'waiting'],
+    a: 'Generating takes about a minute: Gemini writes the questions week by week, and I check each one. If Gemini asks us to slow down, I wait and retry by myself. You can press Stop at any time.', g: 'think', course: 'dcit323' },
   { keys: ['error', 'failed', 'not working', 'could not', 'problem', 'broken', 'doesnt work', "doesn't work"],
     a: "When a paper can't be made, the message says why. A rejected key means copying it again from AI Studio, and a network error means checking your connection. The built-in questions always work.", g: 'shrug' },
   { keys: ['localhost', 'npx', 'serve', 'run locally', 'server', 'offline'],
@@ -193,7 +199,8 @@ function appFacts() {
   ];
   if (c.id === 'dcit323') {
     L.push('- DCIT 323: the IA covers lecture weeks 1 to 5 (1 Intro to multimedia and the web: client-server, three tiers, browsers, URLs, DNS, HTTP and HTTPS, hosting, media formats; 2 Git and JavaScript essentials; 3 Introduction to TypeScript; 4 Node.js and npm; 5 Building an API with Node.js: node:http, routing, JSON, CORS, Express, middleware, MongoDB). The IA is 50 multiple-choice questions in an hour.');
-    L.push('- Papers: the IA practice paper (the combined test) draws 50 questions, ten per week, mixed, one hour. Each week has its own 20-question test in 24 minutes. Your own test: tick any weeks to get 50 questions in an hour from just those. Every question has exactly one right option; options are shuffled each attempt and the least-seen questions come first. The bank has over 400 questions written from the slides; no PDF or key is needed.');
+    L.push('- Papers: the IA practice paper (the combined test) draws 50 questions, ten per week, mixed, one hour. Each week has its own 20-question test in 24 minutes. Your own test: tick any weeks to get 50 questions in an hour from just those. Every question has exactly one right option; options are shuffled each attempt and the least-seen questions come first. The bank has over 400 questions written from the slides; no PDF or key is needed for them.');
+    L.push('- New questions: with a free Gemini API key from Google AI Studio (https://aistudio.google.com/apikey), pasted in the New questions with Gemini panel above the papers, Generate with Gemini on any test (the IA paper, a week test or Your own test) writes new questions on its weeks in the same format, one right answer of four, checked automatically, in about a minute. Nothing is uploaded: Gemini works from the notes behind the built-in questions. A week test uses two requests and the IA paper five; the free daily quota resets at midnight Pacific time.');
   } else {
     L.push('- DCIT 301 papers follow the textbook Operating System Concepts (9th edition). Each paper: Section A has 40 fill-in-the-blank questions, Section B has 20 multiple-choice questions with 2 or 3 correct options (all must be ticked). Built-in papers: Foundations (chapters 1-3), Threads (chapter 4), CPU Scheduling (chapter 6). The Your own paper card lets you tick up to four chapters.');
     L.push("- Exam scope: TA Alex said in class that the exam covers chapters 1-4 and 6, which is the default scope. Students can change their scope with Change scope above the papers; a chapter they add gets its own card whose papers Gemini writes from the PDF. Whenever scope comes up, add the caution that chapters outside TA Alex's scope may not be examined.");
@@ -234,6 +241,8 @@ const TOUR_323 = [
   { target: '#paper-dcit323-ia', text: 'This is the combined test: 50 questions, ten from each week, mixed together, in one hour, just like the IA. Each attempt draws a new mix.', g: 'explain' },
   { target: '#paper-dcit323-pick', text: 'Want to focus? Tick the weeks you want here and get a test from just those weeks.' },
   { target: '#paper-dcit323-w1', text: 'Every week also has its own 20-question test, for a quick check after you revise it.' },
+  { target: '#gen', text: 'Want even more questions? Add a free Gemini key here, then press Generate with Gemini on any test. Gemini writes new questions on its weeks, and I check every one before you see it.', open: '#gen',
+    action: { label: 'Open Google AI Studio', href: AI_STUDIO, icon: 'external-link' } },
   { target: '.switch', text: "Turn on instant feedback if you'd like to check each answer as you go." },
   { target: '#history', text: 'Every paper you finish lands here with all your answers, so you can go back over it any time.' },
   TOUR_END
@@ -983,7 +992,9 @@ function cheerFor(r) {
   }
   if (r.timeUp) lines.push('You kept going right to the final second. That takes stamina.');
   const where = is323() ? 'the week’s slides' : 'the section in the book';
-  if (high) lines.push(pick([is323() ? 'Ready for the next one? Take the paper again for a fresh mix of questions.' : 'Ready for the next challenge? Generate a fresh paper and keep the streak going.',
+  const next323 = r.generated ? 'Ready for the next one? Generate another set with Gemini, or take a built-in test for a fresh mix.'
+    : 'Ready for the next one? Take the paper again for a fresh mix of questions.';
+  if (high) lines.push(pick([is323() ? next323 : 'Ready for the next challenge? Generate a fresh paper and keep the streak going.',
     'Keep this up and the real exam will feel like practice.', 'You earned a short break. Then try a new paper and make it a habit!']));
   else if (mid) lines.push(pick(['Open the missed questions below, then press Retry the ones I missed to lock them in.', 'Look at the notes on the ones you missed; each one points you to ' + where + '.']));
   else if (!r.retry) lines.push('Go through the answers below; each note points you to ' + where + ". Then retry the ones you missed. You've got this!");

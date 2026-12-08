@@ -37,6 +37,30 @@ papers), so repeated attempts work through the whole bank. Questions have perman
 (`w2-17`): add new ones with new ids and saved attempts keep working. The A to E keys pick an
 option.
 
+### New DCIT 323 questions with Gemini
+
+Like DCIT 301, DCIT 323 can have new questions written by Gemini, but there is nothing to
+upload: only a Gemini API key is needed (expand **New questions with Gemini** above the papers
+and paste it, as in step 3 below). Then press **Generate with Gemini** on any card:
+
+| Card | What Gemini writes | Requests |
+|---|---|---|
+| IA practice paper | 50 questions, ten per week, in an hour | five, one per week |
+| Your own test | 50 questions over the ticked weeks | two to six |
+| A week test | 20 questions on that week, in 24 minutes | two |
+
+- Gemini works from the notes behind the built-in questions: for each week, its topics and
+  every bank question with its answer and note (`generateQuestions` in `generator.js`). The
+  lecture slides are not in the repository, and nothing from them is sent.
+- A week asked for more than 13 questions is cut into parts, each with its own run of the
+  week's notes, so the requests cover different material. Three requests run at a time.
+- Every question is checked: exactly four options with one correct, no duplicates, no
+  "all of the above" or options that point at other options, a note that never names an
+  option by letter, and no near-copy of a built-in question or a recently generated one.
+  A week that comes up short asks again for the rest.
+- A generated test keeps its card's format and time, is saved with the DCIT 301 papers in
+  IndexedDB, and can be retaken from its card or reopened from **Past attempts**.
+
 ## DCIT 301 Operating Systems
 
 Three built-in papers, each laid out like a real exam, plus new papers generated from your
@@ -124,7 +148,7 @@ npx serve .
 Then open the printed URL (http://localhost:3000 for `serve`). A server is needed for
 reading the PDF; opening `index.html` directly with `file://` only runs the built-in papers.
 
-## Generate new papers from your PDF
+## Generate new DCIT 301 papers from your PDF
 
 1. Open the site through a server (above) and expand **New questions from your textbook**.
 2. Choose your PDF of *Operating System Concepts*, 9th edition. It is read in the browser
@@ -297,7 +321,7 @@ index.html      three screens: home, quiz, result (and the launch screen's marku
 launch.js       the launch screen of the installed app (loaded first, in <head>)
 styles.css      visual system (Gantt-chart theme), fonts, launch screen
 app.js          quiz engine, timer, grading, history, review, generate buttons, chapter scope
-generator.js    PDF reading, chapter detection, Gemini requests, question checks
+generator.js    PDF reading, chapter detection, Gemini requests, question checks, DCIT 323 week tests
 guide.js        Ada: walking on the page, tour, speech + lip sync, questions, compliments (ES module)
 guide-stage.js  Ada's 3D body: model, motion-captured clips, pointing, poses, gestures, expressions
 install.js      install prompts (Android, iPhone, computers) and the service worker registration

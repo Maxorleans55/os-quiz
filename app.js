@@ -32,7 +32,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var S = null;            // active session (quiz or reopened attempt)
-  var GEN = [];            // papers generated from the PDF, shaped like built-in sets
+  var GEN = [];            // papers Gemini wrote (DCIT 301 from the PDF, DCIT 323 from the weeks), shaped like built-in sets
   var GENSTATE = { book: null, key: null, file: false, reading: false, busy: false };
   var genAbort = null;     // AbortController of the generation in progress
   var genScope = null;     // what is being generated, for "Try again"
@@ -484,6 +484,7 @@
     if (!courseById(id) || (COURSE && COURSE.id === id)) return;
     useCourse(id);
     savePrefs({ course: COURSE.id });
+    $('gen').open = genOpenAtStart();
     renderHeroGantt();
     renderHome();
     // the chart draws itself again for the new course
@@ -499,7 +500,8 @@
       id: COURSE.id, code: COURSE.code, name: COURSE.name, unit: COURSE.unit,
       exam: COURSE.exam ? { label: COURSE.exam.label, date: COURSE.exam.date, covers: COURSE.exam.covers, when: examWhen(COURSE.exam) } : null,
       scope: COURSE.scope ? { chapters: CLASS_SCOPE.slice(), by: COURSE.scope.by } : null,
-      generate: !!COURSE.generate,
+      generate: genKind(),           // 'book' (from the PDF), 'weeks' (just a key) or null
+      genReady: genSetUp(),
       minutes: FORMAT.minutes,
       sections: FORMAT.sections.map(function (s) { return { type: s.type, n: s.n, label: s.label, what: s.what }; }),
       papers: SETS.map(function (s) { return { id: s.id, title: s.title, eyebrow: s.eyebrow }; })
@@ -660,7 +662,7 @@
       var i = it.set ? SETS.indexOf(it.set) : 0;
       wrap.appendChild(!it.set ? chapterCard(it.chapter) : it.set.pick ? pickCard(it.set, i) : paperCard(it.set, i));
     });
-    if (COURSE.generate) wrap.appendChild(customCard(SETS.length));
+    if (genKind() === 'book') wrap.appendChild(customCard(SETS.length));
     renderGenPanel();
     renderHistory();
   }
@@ -947,15 +949,18 @@
     var actions = el('div', 'paper-actions');
     var fam = latestRun(set.id);
     if (fam) actions.appendChild(resumeButton(fam));
-    var ready = COURSE.generate && genReady() && bookHas(chaptersOf(set));
+    var kind = genKind();
+    var ready = kind === 'book' && genReady() && bookHas(chaptersOf(set));
     var lead = fam ? 'btn ghost' : 'btn';
+    var noun = set.noun || 'paper';
     if (ready) {
       actions.appendChild(button(lead + ' gen-btn', 'Generate a new paper', 'data-generate', null, 'sparkles'));
       actions.appendChild(button('btn ghost', 'Use the built-in questions', 'data-start', 'full', 'book-open'));
     } else {
-      var noun = set.noun || 'paper';
       actions.appendChild(button(lead, fam ? 'Start a new ' + noun : 'Start the ' + noun, 'data-start', 'full', 'play'));
-      if (COURSE.generate) actions.appendChild(button('btn ghost gen-btn', 'Generate from your PDF', 'data-generate', null, 'sparkles'));
+      if (kind === 'book') actions.appendChild(button('btn ghost gen-btn', 'Generate from your PDF', 'data-generate', null, 'sparkles'));
+      // DCIT 323: the built-in questions stay first; Gemini writes new ones on the same weeks
+      if (kind === 'weeks') actions.appendChild(button('btn ghost gen-btn', 'Generate with Gemini', 'data-generate', null, 'sparkles'));
     }
     var secs = fmtOf(set).sections;
     if (secs.length > 1 || gens.length) {
@@ -965,11 +970,19 @@
           row.appendChild(button('btn quiet sm', sec.label + ' only', 'data-start', sec.type, k === 0 ? 'pencil-line' : 'list-checks'));
         });
       }
-      if (gens.length) row.appendChild(button('btn quiet sm', 'Retake the last generated paper', 'data-start-set', gens[0].id, 'repeat'));
+      if (gens.length) row.appendChild(button('btn quiet sm', 'Retake the last generated ' + noun, 'data-start-set', gens[0].id, 'repeat'));
       actions.appendChild(row);
     }
     card.appendChild(actions);
     return card;
+  }
+
+  // ", plus 2 papers generated from your PDF." / ", plus 1 test generated with Gemini."
+  function gensLine(set, gens) {
+    if (!gens || !gens.length) return '.';
+    var noun = set.noun || 'paper';
+    return ', plus ' + plural(gens.length, noun, noun + 's') + ' generated ' +
+      (genKind() === 'weeks' ? 'with Gemini.' : 'from your PDF.');
   }
 
   // "Section A: 40 fill-in. Section B: 20 multiple choice. 60 minutes. Built-in bank of 168 questions."
@@ -983,10 +996,9 @@
     var minutes = Math.round(f.minutes * Math.min(1, count / fullCount(set)));
     if (set.pick) {
       return parts.join(' ') + ' ' + minutes + ' minutes. Drawn from the ' + poolSize(set, 'full') + ' questions on ' +
-        unitsText(picked(set), set.pick.unit).toLowerCase() + '.';
+        unitsText(picked(set), set.pick.unit).toLowerCase() + gensLine(set, gens);
     }
-    return parts.join(' ') + ' ' + minutes + ' minutes. Built-in bank of ' + poolSize(set, 'full') + ' questions' +
-      (gens && gens.length ? ', plus ' + plural(gens.length, 'paper', 'papers') + ' generated from your PDF.' : '.');
+    return parts.join(' ') + ' ' + minutes + ' minutes. Built-in bank of ' + poolSize(set, 'full') + ' questions' + gensLine(set, gens);
   }
 
   // "Your own test": tick the weeks, then start a paper on just those.
@@ -1019,7 +1031,8 @@
       fs.appendChild(lab);
     });
     body.appendChild(fs);
-    body.appendChild(el('p', 'paper-facts', ns.length ? factsLine(set) : 'Tick at least one ' + set.pick.unit.toLowerCase() + ' to start.'));
+    var gens = gensFor(set.id);
+    body.appendChild(el('p', 'paper-facts', ns.length ? factsLine(set, gens) : 'Tick at least one ' + set.pick.unit.toLowerCase() + ' to start.'));
     lastLine(body, set.id);
     card.appendChild(body);
 
@@ -1030,6 +1043,16 @@
       ns.length ? 'Start a test on ' + unitsText(ns, set.pick.unit).toLowerCase() : 'Start a test', 'data-start', 'full', 'play');
     go.disabled = !ns.length;
     actions.appendChild(go);
+    if (genKind() === 'weeks') {
+      var gen = button('btn ghost gen-btn', 'Generate with Gemini', 'data-generate', null, 'sparkles');
+      gen.disabled = !ns.length;
+      actions.appendChild(gen);
+    }
+    if (gens.length) {
+      var row = el('div', 'paper-actions-row');
+      row.appendChild(button('btn quiet sm', 'Retake: ' + gens[0].title + ' (' + gens[0].eyebrow + ')', 'data-start-set', gens[0].id, 'repeat'));
+      actions.appendChild(row);
+    }
     card.appendChild(actions);
     return card;
   }
@@ -1138,6 +1161,69 @@
 
   function genReady() { return !!(GENSTATE.book && GENSTATE.key); }
 
+  // How the course on screen makes new questions with Gemini: 'book' (DCIT 301, from the textbook
+  // PDF the student loads), 'weeks' (DCIT 323, from the notes behind the built-in questions, so
+  // only a key is needed), or null.
+  function genKind() { return !COURSE || !COURSE.generate ? null : COURSE.generate === 'weeks' ? 'weeks' : 'book'; }
+
+  // Everything this course needs to generate is in place.
+  function genSetUp() { return genKind() === 'weeks' ? !!GENSTATE.key : genReady(); }
+
+  // DCIT 301 opens its setup until the PDF and key are in. DCIT 323 keeps it folded: the
+  // built-in tests come first there, and Generate with Gemini opens it when a key is missing.
+  function genOpenAtStart() { return genKind() === 'book' && !genReady(); }
+
+  /* DCIT 323: new questions on the lecture weeks */
+
+  // The weeks a paper covers: those its questions come from, or the ones ticked on Your own test.
+  function weeksOf(set) {
+    if (set.weeks) return set.weeks.slice();
+    if (set.pick) return picked(set);
+    var ns = [];
+    poolOf(set, 'single').forEach(function (q) { if (q.wk && ns.indexOf(q.wk) < 0) ns.push(q.wk); });
+    return ns.sort(function (a, b) { return a - b; });
+  }
+
+  // What Gemini is given for each week: its title and topics, and every built-in question
+  // with its answer and note. The slides themselves are not in the app.
+  function weekNotes(ns) {
+    var bank = COURSE.bank || { weeks: [], questions: [] };
+    return ns.map(function (n) {
+      var w = bank.weeks.filter(function (x) { return x.n === n; })[0] || { n: n, title: 'Week ' + n };
+      return {
+        n: n, title: w.title, topics: w.blurb || '',
+        facts: bank.questions.filter(function (q) { return q.wk === n; }).map(function (q) {
+          return { q: q.q, a: q.options[LETTERS.indexOf([].concat(q.correct)[0])], note: q.note || '' };
+        })
+      };
+    });
+  }
+
+  // Questions Gemini must not repeat: the built-in ones for these weeks and the ones generated lately.
+  function avoidWeeks(ns) {
+    var bank = COURSE.bank || { questions: [] };
+    var out = bank.questions.filter(function (q) { return ns.indexOf(q.wk) >= 0; })
+      .map(function (q) { return { wk: q.wk, q: q.q }; });
+    GEN.filter(function (g) { return g.weeks && g.weeks.some(function (n) { return ns.indexOf(n) >= 0; }); })
+      .slice(0, 6).forEach(function (g) {
+        g.single.forEach(function (q) { if (ns.indexOf(q.wk) >= 0) out.push({ wk: q.wk, q: q.q, gen: true }); });
+      });
+    return out;
+  }
+
+  // What Generate with Gemini makes on a DCIT 323 card: the card's format, on its weeks.
+  function weekScope(base, ns) {
+    var set = findSet(base);
+    if (!set || set.generated) return null;
+    var ws = (ns && ns.length ? ns : weeksOf(set)).slice().sort(function (a, b) { return a - b; });
+    if (!ws.length) return null;
+    return {
+      kind: 'weeks', base: set.id, weeks: ws, count: fullCount(set), format: fmtOf(set),
+      title: set.title, eyebrow: unitsText(ws, 'Week'), blurb: set.blurb, noun: set.noun || 'paper',
+      picked: !!set.pick              // from Your own test: its weeks belong in the title
+    };
+  }
+
   function bookHas(chs) {
     if (!GENSTATE.book || !chs || !chs.length) return false;
     return chs.every(function (n) {
@@ -1180,12 +1266,15 @@
   function genSetFromPaper(p) {
     return {
       id: p.id, base: p.base, generated: true, title: p.title, eyebrow: p.eyebrow, blurb: p.blurb || '',
-      fill: p.fill || [], multi: p.multi || [], createdAt: p.createdAt, model: p.model, chapters: p.chapters
+      fill: p.fill || [], multi: p.multi || [], single: p.single || [],
+      format: p.format || null,                 // DCIT 323 tests carry theirs; DCIT 301 papers use the course's
+      createdAt: p.createdAt, model: p.model, chapters: p.chapters, weeks: p.weeks, noun: p.noun, picked: !!p.picked
     };
   }
 
-  // What a Generate button makes: the chapters, title and labels of the paper.
+  // What a Generate button makes: the chapters (or weeks), title and labels of the paper.
   function scopeFor(base, chapters) {
+    if (genKind() === 'weeks') return weekScope(base, chapters);
     if (base === 'custom') {
       var chs = (chapters && chapters.length ? chapters : selectedChapters()).slice().sort(function (a, b) { return a - b; });
       if (!chs.length) return null;
@@ -1243,6 +1332,7 @@
 
   function generateFor(base, chapters) {
     if (GENSTATE.busy) return;
+    if (genKind() === 'weeks') { generateWeeks(base, chapters); return; }
     var scope = scopeFor(base, chapters);
     if (!scope) { toast('Pick at least one chapter first.'); return; }
     if (scope.chapters.length > 4) { toast('Pick up to four chapters for one paper.'); return; }
@@ -1257,20 +1347,50 @@
     runGeneration(scope);
   }
 
+  // DCIT 323: needs only a key; the notes for the weeks are built in.
+  function generateWeeks(base, ns) {
+    var scope = weekScope(base, ns);
+    if (!scope) { toast('Tick at least one week first.'); return; }
+    if (!GENSTATE.key) { openSetup('Add your Gemini API key first.'); return; }
+    if (latestRun(scope.base)) {
+      ask('Your unfinished attempt on ' + scope.title + ' will be discarded when the new ' + scope.noun + ' starts.',
+        'Generate anyway', function () { runGeneration(scope); }, 'Keep it');
+      return;
+    }
+    runGeneration(scope);
+  }
+
   var genClock = null;
   function runGeneration(scope) {
     GENSTATE.busy = true;
     genScope = scope;
     genAbort = window.AbortController ? new AbortController() : null;
     openGenDialog(scope);
-    window.KernelGen.generatePaper({
-      chapters: scope.chapters, avoid: avoidFor(scope.chapters), signal: genAbort && genAbort.signal
-    }, onGenProgress).then(function (paper) {
+    var weekly = scope.kind === 'weeks';
+    var signal = genAbort && genAbort.signal;
+    var job = weekly
+      ? window.KernelGen.generateQuestions({
+          weeks: weekNotes(scope.weeks), count: scope.count, subject: COURSE.code + ' ' + COURSE.name,
+          avoid: avoidWeeks(scope.weeks), signal: signal
+        }, onGenProgress)
+      : window.KernelGen.generatePaper({ chapters: scope.chapters, avoid: avoidFor(scope.chapters), signal: signal }, onGenProgress);
+    job.then(function (paper) {
       var rec = {
         id: 'gen-' + scope.base + '-' + Date.now().toString(36), base: scope.base, title: scope.title,
-        eyebrow: scope.eyebrow, blurb: scope.blurb, chapters: scope.chapters, model: paper.model,
-        createdAt: paper.createdAt, fill: paper.fill, multi: paper.multi
+        eyebrow: scope.eyebrow, blurb: scope.blurb, model: paper.model, createdAt: paper.createdAt
       };
+      if (weekly) {
+        rec.course = COURSE.id;
+        rec.weeks = scope.weeks;
+        rec.single = paper.single;
+        rec.format = scope.format;
+        rec.noun = scope.noun;
+        rec.picked = scope.picked;
+      } else {
+        rec.chapters = scope.chapters;
+        rec.fill = paper.fill;
+        rec.multi = paper.multi;
+      }
       var keep = history().map(function (h) { return h.setId; });
       return window.KernelGen.savePaper(rec, keep).then(function () { return rec; }, function () { return rec; });
     }).then(function (rec) {
@@ -1278,13 +1398,20 @@
       GEN = [genSetFromPaper(rec)].concat(GEN.filter(function (g) { return g.id !== rec.id; }));
       closeGenDialog();
       start(rec.id, 'full');
+      if (weekly) {
+        toast(rec.single.length >= scope.count
+          ? 'New ' + scope.noun + ' ready: ' + rec.single.length + ' questions written by Gemini.'
+          : 'New ' + scope.noun + ' ready with ' + rec.single.length + ' questions. Gemini did not write ' +
+            scope.count + ' that passed the checks.');
+        return;
+      }
       toast(rec.fill.length === FORMAT.fill && rec.multi.length === FORMAT.multi
         ? 'New paper ready: 40 fill-in and 20 multiple-choice questions.'
         : 'New paper ready with ' + rec.fill.length + ' fill-in and ' + rec.multi.length +
           ' multiple-choice questions. Gemini did not write enough that passed the checks.');
     }).catch(function (e) {
       GENSTATE.busy = false;
-      if (e && e.kind === 'abort') { closeGenDialog(); toast('Stopped. No paper was made.'); return; }
+      if (e && e.kind === 'abort') { closeGenDialog(); toast('Stopped. No ' + (scope.noun || 'paper') + ' was made.'); return; }
       showGenError(e);
     });
   }
@@ -1292,8 +1419,9 @@
   function openGenDialog(scope) {
     var d = $('gen-dialog');
     d.classList.remove('is-error');
-    $('gen-d-title').textContent = 'Writing a new paper: ' + scope.title;
-    $('gen-d-stage').textContent = 'Preparing the chapter text.';
+    $('gen-d-title').textContent = 'Writing a new ' + (scope.noun || 'paper') + ': ' + scope.title +
+      (scope.kind === 'weeks' ? ' (' + scope.eyebrow + ')' : '');
+    $('gen-d-stage').textContent = scope.kind === 'weeks' ? 'Preparing the notes for ' + scope.eyebrow.toLowerCase() + '.' : 'Preparing the chapter text.';
     $('gen-d-note').textContent = '';
     $('gen-d-bar').style.width = '6%';
     $('gen-d-meter').classList.add('is-wait');
@@ -1323,13 +1451,15 @@
     if (p.stage === 'write') {
       bar.style.width = (8 + 80 * p.done / Math.max(1, p.total)) + '%';
       $('gen-d-stage').textContent = p.done === 0
-        ? 'Gemini (' + (p.model || 'model') + ') is writing the questions in ' + plural(p.total, 'part', 'parts') + '. This usually takes one to three minutes.'
+        ? 'Gemini (' + (p.model || 'model') + ') is writing the questions in ' + plural(p.total, 'part', 'parts') + '. ' +
+          (genScope && genScope.kind === 'weeks' ? 'This usually takes about a minute.' : 'This usually takes one to three minutes.')
         : p.done + ' of ' + p.total + ' parts written.';
     } else if (p.stage === 'topup') {
       bar.style.width = '90%';
       var bits = [];
       if (p.needFill) bits.push(p.needFill + ' fill-in');
       if (p.needMulti) bits.push(p.needMulti + ' multiple-choice');
+      if (p.need) bits.push(String(p.need));
       $('gen-d-stage').textContent = 'Some questions failed the checks. Asking for ' + listJoin(bits) + ' more.';
     } else if (p.stage === 'check') {
       bar.style.width = '98%';
@@ -1343,7 +1473,7 @@
     var d = $('gen-dialog');
     if (!d.open) { try { d.showModal(); } catch (x) { d.setAttribute('open', ''); } }
     d.classList.add('is-error');
-    $('gen-d-title').textContent = 'The paper could not be made';
+    $('gen-d-title').textContent = 'The ' + ((genScope && genScope.noun) || 'paper') + ' could not be made';
     $('gen-d-stage').textContent = (e && e.message) || 'Something went wrong.';
     $('gen-d-note').textContent = kind === 'rate' || kind === 'server' ? 'Wait a minute, then try again.' : '';
     $('gen-d-meter').classList.remove('is-wait');
@@ -1354,10 +1484,42 @@
     $('gen-d-retry').hidden = !!setupKinds[kind] || kind === 'daily' || kind === 'file';
   }
 
+  // The setup panel's wording for each way of generating. Static text, no user input.
+  var GEN_COPY = {
+    book: {
+      title: 'New questions from your textbook',
+      lede: 'Load your PDF of <cite>Operating System Concepts</cite> once and add a free Gemini API key. ' +
+        'Each time you press Generate, Gemini writes a new paper from the chapter text: 40 fill-in ' +
+        'and 20 multiple-choice questions, checked before you see them, and different from the ' +
+        'questions you already have.',
+      fine: 'Your key is saved in this browser only. Each paper uses two to four requests, and Google may ' +
+        'use free-tier requests to improve its products.'
+    },
+    weeks: {
+      title: 'New questions with Gemini',
+      lede: 'Add a free Gemini API key, then press Generate with Gemini on any test. Gemini writes new ' +
+        'questions on that test’s weeks in the IA’s style, four options with one right answer, each ' +
+        'checked before you see it and different from the built-in questions. There is nothing to upload: ' +
+        'Gemini works from the notes behind the built-in questions.',
+      fine: 'Your key is saved in this browser only. A week test takes two requests and the IA paper five, ' +
+        'and Google may use free-tier requests to improve its products.'
+    }
+  };
+
   function renderGenPanel() {
     var st = GENSTATE;
-    $('gen').hidden = !COURSE.generate;      // papers from a PDF: DCIT 301's textbook only, for now
-    $('gen-file-warning').hidden = !st.file;
+    var kind = genKind();
+    $('gen').hidden = !kind;
+    if (!kind) return;
+    var copy = GEN_COPY[kind];
+    if ($('gen-sum-text').textContent !== copy.title) {
+      $('gen-sum-text').textContent = copy.title;
+      $('gen-lede').innerHTML = copy.lede;
+      $('key-fine').textContent = copy.fine;
+    }
+    $('gen').classList.toggle('is-key-only', kind === 'weeks');   // DCIT 323 needs no PDF
+    $('step-book').hidden = kind === 'weeks';
+    $('gen-file-warning').hidden = !st.file || kind === 'weeks';
     if (!st.reading) {
       $('book-meter').hidden = true;
       if (st.book) {
@@ -1390,10 +1552,14 @@
       $('key-model-row').hidden = true;
       $('key-input').placeholder = 'Paste your key';
     }
-    var ready = genReady();
-    $('gen-sum-status').textContent = ready
-      ? 'Ready: ' + plural(st.book.chapters.length, 'chapter', 'chapters') + ', ' + st.key.model
-      : st.book ? 'Add a Gemini key' : st.key ? 'Load your PDF' : 'Not set up';
+    var ready = genSetUp();
+    if (kind === 'weeks') {
+      $('gen-sum-status').textContent = ready ? 'Ready: ' + st.key.model : 'Add a Gemini key';
+    } else {
+      $('gen-sum-status').textContent = ready
+        ? 'Ready: ' + plural(st.book.chapters.length, 'chapter', 'chapters') + ', ' + st.key.model
+        : st.book ? 'Add a Gemini key' : st.key ? 'Load your PDF' : 'Not set up';
+    }
     $('gen').classList.toggle('is-ready', ready);
   }
 
@@ -1473,7 +1639,7 @@
       finished: !!o.finished, readOnly: !!o.readOnly, retry: !!o.retry,
       res: null, dir: 0,
       limit: o.limit || limitFor(qs.length, set),
-      eyebrow: o.eyebrow || (set.pick ? eyebrowOf(set) : null)      // "Weeks 2 and 4" for Your own test
+      eyebrow: o.eyebrow || (set.pick || set.picked ? eyebrowOf(set) : null)      // "Weeks 2 and 4" for Your own test
     };
   }
 
@@ -1505,7 +1671,8 @@
     var set = S.set;
     showScreen('quiz', function () {
       $('quiz-set').textContent = COURSE.code + ', ' + eyebrowOf(set, S);
-      $('quiz-mode').textContent = S.retry ? 'missed questions' : set.generated ? 'new paper from your PDF' : modeLabel(S.mode);
+      $('quiz-mode').textContent = S.retry ? 'missed questions'
+        : set.generated ? (set.weeks ? 'new questions from Gemini' : 'new paper from your PDF') : modeLabel(S.mode);
       $('quiz-title').textContent = set.title;
       $('quiz-score').hidden = !S.study;
       document.body.classList.toggle('is-study', S.study);
@@ -1879,7 +2046,7 @@
 
     showScreen('result', function () {
       $('res-meta').textContent = COURSE.code + ', ' + eyebrowOf(S.set, S) + ', ' +
-        (S.retry ? 'missed questions' : S.set.generated ? 'paper generated ' + fmtDate(S.set.createdAt) : modeLabel(S.mode)) +
+        (S.retry ? 'missed questions' : S.set.generated ? (S.set.noun || 'paper') + ' generated ' + fmtDate(S.set.createdAt) : modeLabel(S.mode)) +
         (S.study ? ', instant feedback' : '') + (S.readOnly && S.date ? '. Taken ' + fmtDate(S.date) : '');
       $('res-set').textContent = 'on ' + S.set.title;
       $('res-line').textContent =
@@ -1888,8 +2055,10 @@
         (pct >= 80 ? 'A strong pass.' : pct >= 60 ? 'A pass, with room to tighten up.' :
           'Below the pass mark. Go through the answers below, then retry the ones you missed.');
       $('btn-missed').hidden = right === n;
-      var gscope = COURSE.generate ? scopeFor(baseOf(S.set), S.set.chapters) : null;
-      $('btn-generate').hidden = !(gscope && genReady() && bookHas(gscope.chapters));
+      var gscope = genKind() ? scopeFor(baseOf(S.set), S.set.weeks || S.set.chapters) : null;
+      var weekly = gscope && gscope.kind === 'weeks';
+      $('btn-generate').hidden = !(gscope && (weekly ? GENSTATE.key : genReady() && bookHas(gscope.chapters)));
+      $('btn-generate').querySelector('.btn-label').textContent = weekly ? 'Generate new questions' : 'Generate a new paper';
 
       var strip = $('res-strip');
       buildStrip(strip, n, function (i) { openReviewItem(i); });
@@ -2257,11 +2426,11 @@
     setStatus('key-status', 'Checking the key with Gemini.', 'busy');
     $('key-save').disabled = true;
     window.KernelGen.saveKey(v).then(function (info) {
-      var wasReady = genReady();
+      var wasReady = genSetUp();
       GENSTATE.key = info;
       $('key-input').value = '';
       renderHome();
-      if (genReady() && !wasReady) $('gen').open = false;
+      if (genSetUp() && !wasReady) $('gen').open = false;
       toast('Key saved. Using ' + info.model + '.');
     }).catch(function (err) {
       setStatus('key-status', err.message, 'bad');
@@ -2296,7 +2465,7 @@
     if (GENSTATE.busy) { e.preventDefault(); if (genAbort) genAbort.abort(); }
   });
   $('btn-generate').addEventListener('click', function () {
-    if (S) generateFor(baseOf(S.set), S.set.chapters);
+    if (S) generateFor(baseOf(S.set), S.set.weeks || S.set.chapters);
   });
 
   $('hero-gantt').addEventListener('click', function (e) {
@@ -2316,8 +2485,9 @@
   });
 
   $('btn-clear-history').addEventListener('click', function () {
-    ask('All past attempts will be deleted from this browser. This cannot be undone.',
-      'Clear history', function () { removeKey('history'); renderHome(); }, 'Keep them');
+    // each course keeps its own history: clear only the one on screen
+    ask('All past attempts on ' + COURSE.code + ' will be deleted from this browser. This cannot be undone.',
+      'Clear history', function () { removeKey(histKey()); renderHome(); }, 'Keep them');
   });
 
   $('opt-study').addEventListener('change', savePrefs);
@@ -2434,7 +2604,7 @@
       return window.KernelGen.listPapers();
     }).then(function (papers) {
       GEN = papers.map(genSetFromPaper);
-      $('gen').open = !genReady();
+      $('gen').open = genOpenAtStart();
       if (current === 'home') renderHome();
     }).catch(function () { renderGenPanel(); });
   }
