@@ -983,8 +983,10 @@
     }).filter(function (o) { return o.text; });
     if (opts.filter(function (o) { return o.correct; }).length !== 1) return null;
     if (opts.length > 4) {
-      var spare = shuffle(opts.filter(function (o) { return !o.correct; })).slice(3);
-      opts = opts.filter(function (o) { return spare.indexOf(o) < 0; });
+      // keep the one correct option plus 3 random wrong ones, exactly four total
+      var correct = opts.filter(function (o) { return o.correct; });
+      var wrong = shuffle(opts.filter(function (o) { return !o.correct; })).slice(3);
+      opts = correct.concat(wrong);
     }
     if (opts.length !== 4) return null;
     var keys = opts.map(function (o) { return squeeze(o.text); });
