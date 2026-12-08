@@ -852,7 +852,7 @@
     renderHome();
     toast(own
       ? 'Scope saved: ' + chaptersText(chs) + '. TA Alex\'s exam scope is still ' + chaptersText(CLASS_SCOPE) + '.'
-      : 'Back to TA Alex\'s scope: ' + chaptersText(CLASS_SCOPE) + '.');
+      : 'Back to TA Alex\'s scope: ' + chaptersText(CLASS_SCOPE) + '.', 'ok');
   }
 
   function button(cls, text, attr, value, icon) {
@@ -1327,18 +1327,18 @@
     gen.classList.remove('flash');
     void gen.offsetWidth;
     gen.classList.add('flash');
-    if (msg) toast(msg);
+    if (msg) toast(msg, /key/i.test(msg) ? 'key' : 'warn');
   }
 
   function generateFor(base, chapters) {
     if (GENSTATE.busy) return;
     if (genKind() === 'weeks') { generateWeeks(base, chapters); return; }
     var scope = scopeFor(base, chapters);
-    if (!scope) { toast('Pick at least one chapter first.'); return; }
-    if (scope.chapters.length > 4) { toast('Pick up to four chapters for one paper.'); return; }
+    if (!scope) { toast('Pick at least one chapter first.', 'warn'); return; }
+    if (scope.chapters.length > 4) { toast('Pick up to four chapters for one paper.', 'warn'); return; }
     if (!GENSTATE.book) { openSetup('Load your PDF of the textbook first.'); return; }
     if (!GENSTATE.key) { openSetup('Add your Gemini API key first.'); return; }
-    if (!bookHas(scope.chapters)) { toast('Your PDF does not have chapter ' + scope.chapters.join(', ') + '.'); return; }
+    if (!bookHas(scope.chapters)) { toast('Your PDF does not have chapter ' + scope.chapters.join(', ') + '.', 'warn'); return; }
     if (latestRun(scope.base)) {
       ask('Your unfinished attempt on ' + scope.title + ' will be discarded when the new paper starts.',
         'Generate anyway', function () { runGeneration(scope); }, 'Keep it');
@@ -1350,7 +1350,7 @@
   // DCIT 323: needs only a key; the notes for the weeks are built in.
   function generateWeeks(base, ns) {
     var scope = weekScope(base, ns);
-    if (!scope) { toast('Tick at least one week first.'); return; }
+    if (!scope) { toast('Tick at least one week first.', 'warn'); return; }
     if (!GENSTATE.key) { openSetup('Add your Gemini API key first.'); return; }
     if (latestRun(scope.base)) {
       ask('Your unfinished attempt on ' + scope.title + ' will be discarded when the new ' + scope.noun + ' starts.',
@@ -1402,16 +1402,16 @@
         toast(rec.single.length >= scope.count
           ? 'New ' + scope.noun + ' ready: ' + rec.single.length + ' questions written by Gemini.'
           : 'New ' + scope.noun + ' ready with ' + rec.single.length + ' questions. Gemini did not write ' +
-            scope.count + ' that passed the checks.');
+            scope.count + ' that passed the checks.', 'gen');
         return;
       }
       toast(rec.fill.length === FORMAT.fill && rec.multi.length === FORMAT.multi
         ? 'New paper ready: 40 fill-in and 20 multiple-choice questions.'
         : 'New paper ready with ' + rec.fill.length + ' fill-in and ' + rec.multi.length +
-          ' multiple-choice questions. Gemini did not write enough that passed the checks.');
+          ' multiple-choice questions. Gemini did not write enough that passed the checks.', 'gen');
     }).catch(function (e) {
       GENSTATE.busy = false;
-      if (e && e.kind === 'abort') { closeGenDialog(); toast('Stopped. No ' + (scope.noun || 'paper') + ' was made.'); return; }
+      if (e && e.kind === 'abort') { closeGenDialog(); toast('Stopped. No ' + (scope.noun || 'paper') + ' was made.', 'info'); return; }
       showGenError(e);
     });
   }
@@ -1588,7 +1588,7 @@
       GENSTATE.book = sum;
       renderHome();
       if (genReady() && !wasReady) $('gen').open = false;
-      toast('Found ' + plural(sum.chapters.length, 'chapter', 'chapters') + ' in your PDF.');
+      toast('Found ' + plural(sum.chapters.length, 'chapter', 'chapters') + ' in your PDF.', 'ok');
     }).catch(function (e) {
       GENSTATE.reading = false;
       $('book-meter').hidden = true;
@@ -1719,10 +1719,10 @@
     clock.classList.toggle('is-low', left <= 300);
     if (left <= 300 && !S.warned && left > 0) {
       S.warned = true;
-      toast('Five minutes left. The paper is marked automatically at 00:00.');
+      toast('Five minutes left. The paper is marked automatically at 00:00.', 'time');
     }
     if (left <= 0 && !S.finished && !S.readOnly) {
-      toast('Time is up. Your paper has been marked.');
+      toast('Time is up. Your paper has been marked.', 'time');
       grade(true);
     }
   }
@@ -1784,7 +1784,7 @@
   function retryMissed() {
     if (!S || !S.res) return;
     var missed = S.desc.filter(function (_, i) { return !S.res[i]; });
-    if (!missed.length) { toast('Nothing to retry. Every answer was right.'); return; }
+    if (!missed.length) { toast('Nothing to retry. Every answer was right.', 'ok'); return; }
     var set = S.set;
     var desc = missed.map(function (d) { return descFor(set, d.s); });
     start(S.setId, S.mode, { desc: desc, len: S.len, study: S.study, retry: true });
@@ -2012,7 +2012,7 @@
     var q = S.questions[S.idx];
     if (!hasAnswer(q, S.answers[S.idx])) {
       toast(q.type === 'fill' ? 'Type an answer first, then check it.'
-        : q.type === 'single' ? 'Select an option first, then check it.' : 'Select at least one option, then check it.');
+        : q.type === 'single' ? 'Select an option first, then check it.' : 'Select at least one option, then check it.', 'warn');
       return;
     }
     S.checked[S.idx] = true;
@@ -2302,16 +2302,49 @@
   $('ask').addEventListener('cancel', function () { askCb = null; });
 
   /* ------------------------------------------------------------
-     Toast
+     Notifications
+     A card that drops in under the top bar: an icon for the kind of news, the first part of
+     the message in bold with the rest below it, and a bar along its foot that runs down while
+     it stays up. toast('Key saved. Using gemini-flash-latest.', 'ok') shows "Key saved" over
+     "Using gemini-flash-latest." The message splits at its first ". " or ": ".
      ------------------------------------------------------------ */
 
+  var TOAST_ICON = {
+    ok: 'circle-check', gen: 'sparkles', warn: 'triangle-alert', time: 'timer',
+    key: 'key-round', update: 'refresh-cw', info: 'info'
+  };
   var toastTimer = null;
-  function toast(msg) {
+
+  function toastParts(msg) {
+    var s = String(msg == null ? '' : msg).trim();
+    var m = /[.:]\s/.exec(s);
+    if (!m || m.index > 48) return { title: s.replace(/\.$/, ''), text: '' };
+    var rest = s.slice(m.index + 2).trim();
+    return { title: s.slice(0, m.index), text: rest.charAt(0).toUpperCase() + rest.slice(1) };
+  }
+
+  function toast(msg, kind) {
     var t = $('toast');
-    t.textContent = msg;
-    t.classList.add('is-on');
+    var m = toastParts(msg);
+    kind = TOAST_ICON[kind] ? kind : 'info';
+    t.setAttribute('data-kind', kind);
+    t.innerHTML = '';
+    var icon = el('span', 'toast-icon');
+    icon.appendChild(iconEl(TOAST_ICON[kind]));
+    t.appendChild(icon);
+    var body = el('span', 'toast-body');
+    body.appendChild(el('strong', 'toast-title', m.title));
+    if (m.text) body.appendChild(el('span', 'toast-text', m.text));
+    t.appendChild(body);
+    t.appendChild(el('span', 'toast-time'));
+    // long enough to read: about 60 ms a character, from 3 to 7 seconds
+    var ms = Math.max(3000, Math.min(7000, 1600 + (m.title.length + m.text.length) * 60));
+    t.style.setProperty('--toast-ms', ms + 'ms');
+    var bar = document.querySelector('.topbar');
+    t.style.top = Math.max(0, bar ? bar.getBoundingClientRect().bottom : 0) + 12 + 'px';
+    if (!t.classList.contains('is-on')) { void t.offsetWidth; t.classList.add('is-on'); }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 2800);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, ms);
   }
 
   /* ------------------------------------------------------------
@@ -2383,7 +2416,7 @@
     });
     if (picked.length > 4) {
       cb.checked = false;
-      toast('Pick up to four chapters for one paper.');
+      toast('Pick up to four chapters for one paper.', 'warn');
       return;
     }
     savePrefs({ custom: picked });
@@ -2431,7 +2464,7 @@
       $('key-input').value = '';
       renderHome();
       if (genSetUp() && !wasReady) $('gen').open = false;
-      toast('Key saved. Using ' + info.model + '.');
+      toast('Key saved. Using ' + info.model + '.', 'ok');
     }).catch(function (err) {
       setStatus('key-status', err.message, 'bad');
     }).then(function () { $('key-save').disabled = false; });

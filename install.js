@@ -36,7 +36,7 @@
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
   function save(patch) { try { localStorage.setItem(KEY, JSON.stringify(Object.assign(load(), patch))); } catch (e) { /* private mode */ } }
   function snoozed() { const u = load().until; return !!u && Date.now() < u; }
-  const toast = (msg) => { const a = window.KernelApp; if (a && a.toast) a.toast(msg); };
+  const toast = (msg, kind) => { const a = window.KernelApp; if (a && a.toast) a.toast(msg, kind); };
 
   // how this browser installs, or null when it can't (or already has)
   function mode() {
@@ -58,7 +58,7 @@
       if (!e.data || e.data.type !== 'kernel-exam:updated') return;
       const launch = window.KernelLaunch;
       (launch ? launch.done : Promise.resolve()).then(() => {
-        setTimeout(() => toast('DCIT Prep has been updated. Close and reopen it to get the new version.'), 600);
+        setTimeout(() => toast('DCIT Prep has been updated. Close and reopen it to get the new version.', 'update'), 600);
       });
     });
   }
@@ -147,7 +147,8 @@
       if (typeof sheet.showModal === 'function') sheet.showModal(); else sheet.setAttribute('open', '');
       return true;
     }
-    toast(standalone() || native ? 'DCIT Prep is already installed here.' : 'This browser can\'t install apps. Try Chrome, Edge or Safari.');
+    toast(standalone() || native ? 'DCIT Prep is already installed here.' : 'This browser can\'t install apps. Try Chrome, Edge or Safari.',
+      standalone() || native ? 'ok' : 'warn');
     return false;
   }
 
@@ -170,7 +171,7 @@
     deferred = null;
     save({ installed: true });
     refresh();
-    toast('DCIT Prep is installed. Open it from your home screen or app list.');
+    toast('DCIT Prep is installed. Open it from your home screen or app list.', 'ok');
   });
   if (btnTop) btnTop.addEventListener('click', open);
 
